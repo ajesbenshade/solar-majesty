@@ -832,7 +832,8 @@ namespace SolarMajesty
             }
 
             Vector3 pondAt = campus + new Vector3(14.5f, 0f, 6.2f);
-            SpawnVistaPond(root, pondAt, body);
+            // Only the Sol terrain carves a basin for the pond; a kit has none to fill.
+            if (body.Kit == TerrainKit.Standard) SpawnVistaPond(root, pondAt, body);
         }
 
         private static bool WorldHasWater(Vector3 world, float margin)

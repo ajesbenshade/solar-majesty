@@ -27,6 +27,9 @@ namespace SolarMajesty.Tests
             CelestialBodyCatalog.ClearRegistered();
         }
 
+        [UnityTearDown]
+        public IEnumerator LeaveNoGameRunning() => SceneCleanup.UnloadGame();
+
         [TearDown]
         public void ClearTempSaveRoot()
         {

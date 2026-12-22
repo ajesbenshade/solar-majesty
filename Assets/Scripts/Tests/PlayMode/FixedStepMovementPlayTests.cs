@@ -27,6 +27,9 @@ namespace SolarMajesty.Tests
             DeveloperPrefsShield.Capture();
         }
 
+        [UnityTearDown]
+        public IEnumerator LeaveNoGameRunning() => SceneCleanup.UnloadGame();
+
         [TearDown]
         public void ClearTempSaveRoot()
         {

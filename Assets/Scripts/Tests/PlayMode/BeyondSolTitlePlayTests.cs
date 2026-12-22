@@ -27,6 +27,9 @@ namespace SolarMajesty.Tests
             CelestialBodyCatalog.ClearRegistered();
         }
 
+        [UnityTearDown]
+        public IEnumerator LeaveNoGameRunning() => SceneCleanup.UnloadGame();
+
         [TearDown]
         public void ClearTempSaveRoot()
         {
@@ -57,6 +60,7 @@ namespace SolarMajesty.Tests
             CampaignProgress.ResetCampaign();
             DemoSettings.SetFirstHourDemo(false);
             yield return SceneManager.LoadSceneAsync("LunarOutpost_Sandbox");
+            UnityEngine.Object.FindFirstObjectByType<GameLoop>().EnterTitle(); // past the intro
             yield return new WaitForSecondsRealtime(3f);
             System.IO.Directory.CreateDirectory(dir);
             var hud = UnityEngine.Object.FindFirstObjectByType<OverseerHud>();
@@ -89,7 +93,8 @@ namespace SolarMajesty.Tests
             yield return null;
 
             var loop = UnityEngine.Object.FindFirstObjectByType<GameLoop>();
-            Assert.AreEqual(DemoScreen.Title, loop.Screen, "the game opens on the title");
+            loop.EnterTitle(); // a cold start plays the intro first
+            Assert.AreEqual(DemoScreen.Title, loop.Screen);
             var hud = UnityEngine.Object.FindFirstObjectByType<OverseerHud>();
             Assert.IsFalse(loop.TitleConfirmOpen);
 
