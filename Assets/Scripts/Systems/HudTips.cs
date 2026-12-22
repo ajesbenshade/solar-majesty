@@ -231,6 +231,8 @@ namespace SolarMajesty
 
         public static HudTip Continue() => new HudTip("CONTINUE", "Back to your last colony, where autosave left it.");
         public static HudTip NewCampaign() => new HudTip("NEW CAMPAIGN", "Start over in a save slot of your choice. Other slots stay.");
+        public static HudTip BeyondSol() => new HudTip("BEYOND SOL", "Land on a generated star system from a seed you type or roll.");
+        public static HudTip RollSeed() => new HudTip("ROLL", "Pick a new random system.");
         public static HudTip LoadGame() => new HudTip("LOAD", "Open a colony from a save slot.");
         public static HudTip OpenSettings() => new HudTip("SETTINGS", "Sound, display, text size, accessibility and controls.");
         public static HudTip Quit() => new HudTip("QUIT", "Close the game. Autosave keeps your colony.");

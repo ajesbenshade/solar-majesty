@@ -34,6 +34,9 @@ namespace SolarMajesty
         // Dock height grows with TEXT SIZE: HudLayout.DockHeight.
 
         private GameLoop _loop;
+
+        // The rules of the colony on screen; the process-wide settings when there is none.
+        private RunRules Rules => _loop != null ? _loop.Rules : RunRules.Current();
         private bool _failLatched;
         private bool _winDismissed;
         private bool _deadlineDismissed;
@@ -59,6 +62,13 @@ namespace SolarMajesty
         private bool _pauseSlots;
         private bool _pauseSlotsAreLoad;
         private bool _pendingUnlockThrough;
+
+        // Beyond Sol dialog: a typed seed, the system it generates and the body picked in it.
+        private bool _beyondSol;
+        private string _seedText = "";
+        private string _seedTextBuilt;
+        private StarSystem _seedSystem;
+        private int _seedBodyPick;
         private int _newCampaignSlot = 1;
         /// <summary>Civ picked on the new-campaign dialog. Reset to the neutral civ each time it opens.</summary>
         private CivId _newCampaignCiv = CivId.None;
@@ -145,7 +155,43 @@ namespace SolarMajesty
             return HudPointer.OverRects(_hitRects, guiMouse);
         }
 
-        public bool TitleConfirmOpen => _confirmNewGame || _titleLoad;
+        public bool TitleConfirmOpen => _confirmNewGame || _titleLoad || _beyondSol;
+
+        /// <summary>Open the Beyond Sol dialog on a seed (any text), or on a fresh random one.</summary>
+        public void PromptBeyondSol(string seedText = null)
+        {
+            int lastPlayed = -1;
+            if (string.IsNullOrEmpty(seedText))
+            {
+                // Offer the system last played, so its next world is two clicks away.
+                if (StarSystemGenerator.TryParseKey(BodySeed.LoadSavedKey(), out int lastSeed, out lastPlayed))
+                    seedText = SystemSeedCode.Format(lastSeed);
+                else
+                    seedText = SystemSeedCode.Format(UnityEngine.Random.Range(int.MinValue, int.MaxValue));
+            }
+            _seedText = seedText;
+            _seedTextBuilt = null;
+            _newCampaignSlot = CampaignSlots.SlotReplacedByNewCampaign(_newCampaignSlot);
+            _confirmNewGame = false;
+            _titleLoad = false;
+            _beyondSol = true;
+            RefreshBeyondSol();
+            if (lastPlayed >= 0 && lastPlayed < _seedSystem.Bodies.Count)
+                _seedBodyPick = lastPlayed;
+        }
+
+        // Build the system again when the seed text has changed, and pick its most Earth-like body.
+        private void RefreshBeyondSol()
+        {
+            if (_seedTextBuilt == _seedText && _seedSystem != null) return;
+            _seedSystem = StarSystemGenerator.Generate(SystemSeedCode.FromText(_seedText));
+            _seedTextBuilt = _seedText;
+            _seedBodyPick = StarSystemGenerator.Homeliest(_seedSystem).Index;
+        }
+
+        /// <summary>The system the Beyond Sol dialog is showing, and the body picked in it.</summary>
+        public StarSystem BeyondSolSystem => _beyondSol ? _seedSystem : null;
+        public int BeyondSolPick => _seedBodyPick;
 
         /// <summary>
         /// Esc on the controls screen returns to Settings rather than closing them. While a key
@@ -218,13 +264,15 @@ namespace SolarMajesty
         {
             _confirmNewGame = false;
             _titleLoad = false;
+            _beyondSol = false;
             _pauseSlots = false;
             if (StillCaptureHold.Active) return;
             if (_loop == null || !_loop.StartsEmpty) return;
             // W2 arrival cuts + advisor travel toasts replace the stale Earth briefing.
-            if (CampaignCutsceneCatalog.TryGetArrival(_loop.ActiveBody, out _))
-                return;
             var body = _loop.BodyProfile;
+            if (CampaignCutsceneCatalog.TryGetArrival(
+                    body != null ? body.Authored(WorldAspect.Story) : _loop.ActiveBody, out _))
+                return;
             string briefing = body != null && !string.IsNullOrEmpty(body.Briefing)
                 ? body.BriefingText
                 : CivHomeCopy.PlacedBrief(_loop.Civ);
@@ -324,8 +372,7 @@ namespace SolarMajesty
             var hold = new Rect(x, r.y, btn, h);
             if (SpeedButton(hold, UiIcons.Get(paused ? IconId.Play : IconId.Pause), null, paused, true))
             {
-                SimSpeed.TogglePause();
-                _loop.OnSpeedChanged();
+                _loop.ChangeSpeed(SimSpeedChange.TogglePause);
             }
             Tooltip(hold, HudTips.Hold(paused));
             x += btn + 4f;
@@ -333,8 +380,7 @@ namespace SolarMajesty
             var slower = new Rect(x, r.y, btn, h);
             if (SpeedButton(slower, null, "−", false, !SimSpeed.IsSlowest))
             {
-                SimSpeed.Slower();
-                _loop.OnSpeedChanged();
+                _loop.ChangeSpeed(SimSpeedChange.Slower);
             }
             Tooltip(slower, HudTips.Slower());
             x += btn + 2f;
@@ -353,8 +399,7 @@ namespace SolarMajesty
             var faster = new Rect(readout.xMax + 2f, r.y, btn, h);
             if (SpeedButton(faster, null, "+", false, !SimSpeed.IsFastest || paused))
             {
-                SimSpeed.Faster();
-                _loop.OnSpeedChanged();
+                _loop.ChangeSpeed(SimSpeedChange.Faster);
             }
             Tooltip(faster, HudTips.Faster());
 
@@ -374,8 +419,7 @@ namespace SolarMajesty
                 HudSkin.Pill(pip, c);
                 if (GUI.Button(hit, GUIContent.none, GUIStyle.none))
                 {
-                    SimSpeed.Set(i);
-                    _loop.OnSpeedChanged();
+                    _loop.ChangeSpeed(SimSpeedChange.Set, i);
                 }
                 Tooltip(hit, HudTips.SpeedPip(SimSpeed.LabelFor(i)));
             }
@@ -1085,7 +1129,7 @@ namespace SolarMajesty
         /// </summary>
         private float DrawLaunchTechPin(Rect c, float y, ResearchManager research)
         {
-            TechId id = research.LaunchTechId(_loop.ActiveBody);
+            TechId id = research.LaunchTechId(_loop.BodyProfile);
             if (id == TechId.None || !DemoSlice.ShowTech(id)) return y;
             var def = TechCatalog.Get(id);
             if (def == null) return y;
@@ -1133,7 +1177,7 @@ namespace SolarMajesty
                 _techOpen = false;
             Tooltip(close, HudTips.Close());
 
-            string launch = research.LaunchTechLabel(_loop.ActiveBody);
+            string launch = research.LaunchTechLabel(_loop.BodyProfile);
             FitLabel(new Rect(c.x, c.y, c.width, L(14f)),
                 Loc.F("Labs {0} · rate {1:F1}/s · tip {2}", research.LabCount, research.CurrentRate, launch), _micro);
             float y = c.y + L(18f);
@@ -1173,7 +1217,7 @@ namespace SolarMajesty
             float listH = c.yMax - y;
             var view = new Rect(c.x, y, c.width, listH);
             var techs = TechCatalog.All;
-            TechId pinned = research.LaunchTechId(_loop.ActiveBody);
+            TechId pinned = research.LaunchTechId(_loop.BodyProfile);
             int visibleTechs = 0;
             for (int i = 0; i < techs.Count; i++)
             {
@@ -1282,7 +1326,7 @@ namespace SolarMajesty
                 {
                     if (p.target == OrbitalTarget.Colony)
                     {
-                        _loop.TryCastOrbital(p.id, Vector3.zero);
+                        _loop.CastOrbital(p.id, Vector3.zero);
                     }
                     else
                     {
@@ -1790,10 +1834,14 @@ namespace SolarMajesty
             y += stakeH;
 
             string launchNeed = _loop.Research != null
-                ? _loop.Research.LaunchTechLabel(_loop.ActiveBody)
+                ? _loop.Research.LaunchTechLabel(_loop.BodyProfile)
                 : Loc.S("Colony Lifter");
             bool fullCampaign = !DemoSettings.FirstHourDemo;
-            string launchLine = LaunchPath.ObjectiveText(fullCampaign, mission.LaunchReady, launchNeed);
+            bool padOnly = fullCampaign && !mission.LaunchReady && _loop.Research != null &&
+                           _loop.Research.LaunchTechId(_loop.BodyProfile) == TechId.None;
+            string launchLine = padOnly
+                ? Loc.S("place a Landing Pad")
+                : LaunchPath.ObjectiveText(fullCampaign, mission.LaunchReady, launchNeed);
             Stake(new Rect(c.x, y, c.width, stakeH), mission.LaunchReady,
                 Loc.S("Launch craft"),
                 fullCampaign ? launchLine : LaunchPath.Chain(launchNeed));
@@ -1910,7 +1958,7 @@ namespace SolarMajesty
                        dir.CanActivate(guild.Id, _loop.Research, _loop.Resources, true);
             var chip = new Rect(x, y, Mathf.Min(W(220f), width), L(22f));
             if (Chip(chip, label, can, HudTips.GuildBenefit()) && can)
-                _loop.TryActivateGuildBenefit(guild.Id);
+                _loop.ActivateGuildBenefit(guild.Id);
             return y + L(22f) + 2f;
         }
 
@@ -2079,7 +2127,7 @@ namespace SolarMajesty
                                _loop.Resources.Get(ResourceId.Metals) >= armCost;
                     var arm = new Rect(c.x, row, W(220f), chipH);
                     if (Chip(arm, Loc.F("ARM LASERS {0} EU", armCost), can, HudTips.ArmLasers()) && can)
-                        _loop.TryArmWatchtower(st);
+                        _loop.ArmWatchtower(st);
                 }
             }
             else if (st.IsAidStation)
@@ -2118,7 +2166,7 @@ namespace SolarMajesty
                     int met = CivRules.RefabMetals(_loop.Civ, st.SourceData);
                     var refab = new Rect(c.x, row, W(150f), chipH);
                     if (Chip(refab, Loc.F("RE-FAB L1 {0} EU", met), true, HudTips.Refab()))
-                        _loop.TryRefabRookie(st);
+                        _loop.RefabRookie(st);
                     FitLabel(new Rect(refab.xMax + 8f, row, c.xMax - refab.xMax - 8f, chipH),
                         Loc.S("new chassis · wreck gone"), _micro);
                 }
@@ -2972,27 +3020,28 @@ namespace SolarMajesty
 
         private bool TryDrawCampaignVictory()
         {
-            if (StillCaptureHold.Active || ReplayRules.IsEndless || _winDismissed) return false;
+            if (StillCaptureHold.Active || Rules.IsEndless || _winDismissed) return false;
             var mission = _loop.Mission;
             if (mission == null ||
-                !VictoryOffer.ShowPanel(mission.IsWon, _loop.IsVictoryHeld, ReplayRules.IsEndless, _winDismissed))
+                !VictoryOffer.ShowPanel(mission.IsWon, _loop.IsVictoryHeld, Rules.IsEndless, _winDismissed))
                 return false;
             // Steam demo: Earth's win ends on the end-of-demo screen (OverseerHud.DemoEnd.cs),
             // behind the same ShowPanel latch, so KEEP PLAYING EARTH or a continued save plays on.
-            if (DemoEndOffer.Show(DemoBuild.Active, _loop.ActiveBody, mission.IsWon, _loop.IsVictoryHeld,
-                    ReplayRules.IsEndless, _winDismissed))
+            if (!_loop.OutsideCampaign &&
+                DemoEndOffer.Show(DemoBuild.Active, _loop.ActiveBody, mission.IsWon, _loop.IsVictoryHeld,
+                    Rules.IsEndless, _winDismissed))
             {
                 DrawDemoEnd();
                 return true;
             }
-            bool nextBuilt = VictoryOffer.NextIsBuilt(_loop.ActiveBody);
-            DrawCampaignVictory(VictoryOffer.For(_loop.ActiveBody, nextBuilt, endless: false));
+            bool nextBuilt = VictoryOffer.NextIsBuilt(_loop.BodyProfile);
+            DrawCampaignVictory(VictoryOffer.For(_loop.BodyProfile, nextBuilt, endless: false));
             return true;
         }
 
         private void DrawWinBanner()
         {
-            if (StillCaptureHold.Active || !ReplayRules.IsEndless) return;
+            if (StillCaptureHold.Active || !Rules.IsEndless) return;
             var mission = _loop.Mission;
             if (mission == null || !mission.IsWon || _winDismissed) return;
             DrawEndlessWinBanner(mission);
@@ -3112,7 +3161,7 @@ namespace SolarMajesty
             {
                 FitLabel(new Rect(c.x, c.y + L(32f), c.width, L(32f)),
                     mission != null ? mission.FailDetail : Loc.S("The outpost is gone."), _body);
-                if (ReplayRules.BlocksManualSavesAndReloads)
+                if (Rules.BlocksManualSavesAndReloads)
                 {
                     FitLabel(new Rect(c.x, c.y + L(66f), c.width, L(16f)),
                         Loc.S("Ironman — this body is lost. No restart."), _muted);
@@ -3122,7 +3171,7 @@ namespace SolarMajesty
                 else
                 {
                     FitLabel(new Rect(c.x, c.y + L(66f), c.width, L(16f)),
-                        ReplayRules.IsEndless ? Loc.S("TRY AGAIN — this body is lost.") : Loc.S("Retry this body, or return to title."), _muted);
+                        Rules.IsEndless ? Loc.S("TRY AGAIN — this body is lost.") : Loc.S("Retry this body, or return to title."), _muted);
                     var restart = new Rect(c.x, btnY, W(160f), btnH);
                     if (Btn(restart, Loc.S("RESTART MISSION"), _chipOn))
                         _loop.RestartMission();
@@ -3165,7 +3214,7 @@ namespace SolarMajesty
                 _loop.DismissCutscene();
             }
 
-            if (ReplayRules.IsEndless &&
+            if (Rules.IsEndless &&
                 _loop.Mission != null && _loop.Mission.IsWon &&
                 InputBindings.DownEvenWhileTyping(GameAction.PromptYes) && !_loop.IsOutpostOverwhelmed)
             {
@@ -3252,6 +3301,12 @@ namespace SolarMajesty
                 GUI.enabled = savedEnabled;
             }
 
+            if (_beyondSol)
+            {
+                DrawBeyondSolDialog();
+                DrawToast();
+                return;
+            }
             if (_confirmNewGame || _titleLoad)
             {
                 DrawCampaignDialog(_confirmNewGame);
@@ -3276,6 +3331,13 @@ namespace SolarMajesty
             if (TitleButton(new Rect(x, y, bw, bh), Loc.S("LOAD"), false, HudTips.LoadGame()))
                 _titleLoad = true;
             y -= bh + 6f;
+            // The Steam demo is Earth only, so it has nowhere beyond Sol to go.
+            if (!DemoSettings.FirstHourDemo && !DemoBuild.Active)
+            {
+                if (TitleButton(new Rect(x, y, bw, bh), Loc.S("BEYOND SOL"), false, HudTips.BeyondSol()))
+                    PromptBeyondSol();
+                y -= bh + 6f;
+            }
             if (TitleButton(new Rect(x, y, bw, bh), Loc.S("NEW CAMPAIGN"), !DemoSettings.SaveExists, HudTips.NewCampaign()))
             {
                 _pendingNewGameBody = CampaignProgress.NewGameBody;
@@ -3294,6 +3356,104 @@ namespace SolarMajesty
             }
 
             DrawToast();
+        }
+
+        /// <summary>
+        /// Skirmish on a generated star system. The player types or rolls a seed, sees the
+        /// system it makes, picks a body and a slot, and lands.
+        /// </summary>
+        private void DrawBeyondSolDialog()
+        {
+            RefreshBeyondSol();
+            StarSystem system = _seedSystem;
+            _seedBodyPick = Mathf.Clamp(_seedBodyPick, 0, system.Bodies.Count - 1);
+            SystemBody pick = system.Bodies[_seedBodyPick];
+
+            float rowH = L(23f);
+            float w = Mathf.Min(W(560f), _sw - 16f);
+            float h = Mathf.Min(_sh - 16f, L(372f) + system.Bodies.Count * (rowH + 3f));
+            var rect = new Rect((_sw - w) * 0.5f, Mathf.Max(8f, (_sh - h) * 0.5f), w, h);
+            var c = Panel(rect, Loc.S("Beyond Sol"));
+            HudSkin.CornerTicks(rect, new Color(Gold.r, Gold.g, Gold.b, 0.75f));
+
+            float y = c.y;
+            float seedW = W(50f), rollW = W(90f);
+            FitLabel(new Rect(c.x, y + 3f, seedW, L(18f)), Loc.S("SEED"), _micro);
+            _seedText = GUI.TextField(new Rect(c.x + seedW, y, c.width - seedW - rollW - 6f, L(24f)), _seedText ?? "", 32);
+            if (Btn(new Rect(c.xMax - rollW, y, rollW, L(24f)), Loc.S("ROLL"), _chipOff, HudTips.RollSeed()))
+            {
+                _seedText = SystemSeedCode.Format(UnityEngine.Random.Range(int.MinValue, int.MaxValue));
+                GUI.FocusControl(null);
+            }
+            y += L(24f) + 6f;
+            FitLabel(new Rect(c.x, y, c.width, L(18f)),
+                Loc.F("{0} system  ·  {1}  ·  {2}", system.Name, Loc.S(StarSystemGenerator.StarName(system.Star)), system.Code),
+                _body);
+            y += L(18f) + 6f;
+
+            for (int i = 0; i < system.Bodies.Count; i++)
+            {
+                SystemBody b = system.Bodies[i];
+                string row = Loc.F("{0}  ·  {1}  ·  {2} °C  ·  {3} g",
+                    b.Name, Loc.S(WorldArchetypes.KindOf(b.Archetype)),
+                    Mathf.RoundToInt(b.Traits.TemperatureC),
+                    b.Traits.Gravity.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
+                if (Btn(new Rect(c.x, y, c.width, rowH), row, i == _seedBodyPick ? _rowOn : _rowOff))
+                    _seedBodyPick = i;
+                y += rowH + 3f;
+            }
+            y += 4f;
+
+            // The buttons are pinned to the bottom so they do not move as the briefing changes
+            // length. On a short screen the briefing stops where they begin.
+            float backH = L(28f), landH = L(32f), slotH = L(26f), noteH = L(16f);
+            float footTop = c.yMax - (backH + landH + slotH + noteH + 20f);
+            y = WrapBlockAbove(c, y, footTop, pick.Profile.BriefingText);
+            for (int i = 0; i < pick.Profile.Modifiers.Length; i++)
+            {
+                WorldModifier m = pick.Profile.Modifiers[i];
+                y = WrapBlockAbove(c, y, footTop, Loc.S(WorldModifiers.Name(m)) + ": " + Loc.S(WorldModifiers.Effect(m)));
+            }
+
+            float by = c.yMax - backH;
+            if (Btn(new Rect(c.x, by, c.width, backH), Loc.S("BACK  ·  Esc"), _chipOff, HudTips.Back()))
+                _beyondSol = false;
+            by -= landH + 6f;
+            if (Btn(new Rect(c.x, by, c.width, landH),
+                    Loc.F("LAND ON {0}  ·  SLOT {1}", pick.Name.ToUpperInvariant(), _newCampaignSlot), _chipOn))
+            {
+                _beyondSol = false;
+                StarSystemGenerator.Register(system);
+                _loop.StartNewGameOnWorld(pick.Key, _newCampaignSlot);
+                return;
+            }
+            by -= slotH + 8f;
+            var slots = SaveSystem.ListSlots();
+            int shown = 0;
+            for (int i = 0; i < slots.Count; i++)
+            {
+                if (slots[i].Slot != SaveSystem.AutosaveSlot) shown++;
+            }
+            float sw = shown > 0 ? (c.width - (shown - 1) * 6f) / shown : c.width;
+            float sx = c.x;
+            for (int i = 0; i < slots.Count; i++)
+            {
+                var info = slots[i];
+                if (info.Slot == SaveSystem.AutosaveSlot) continue;
+                string label = info.Occupied ? Loc.F("SLOT {0}  ·  in use", info.Slot) : Loc.F("SLOT {0}  ·  empty", info.Slot);
+                if (Btn(new Rect(sx, by, sw, slotH), label, info.Slot == _newCampaignSlot ? _chipOn : _chipOff))
+                    _newCampaignSlot = info.Slot;
+                sx += sw + 6f;
+            }
+            by -= noteH + 4f;
+            FitLabel(new Rect(c.x, by, c.width, noteH),
+                Loc.S("Starts a new colony. Only the chosen slot is replaced; autosave follows the new colony."), _micro);
+
+            if (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape)
+            {
+                _beyondSol = false;
+                Event.current.Use();
+            }
         }
 
         private bool TitleButton(Rect r, string label, bool primary, HudTip tip)
@@ -3355,7 +3515,7 @@ namespace SolarMajesty
                 string tag;
                 if (demoLocked) tag = Loc.S("AFTER EARTH");
                 else if (!unlocked) tag = CampaignProgress.IsParked(body) ? Loc.S("PARKED") : Loc.S("LOCKED");
-                else if (DemoSettings.SaveExists && body == _loop.ActiveBody) tag = Loc.S("YOUR COLONY");
+                else if (DemoSettings.SaveExists && !_loop.OutsideCampaign && body == _loop.ActiveBody) tag = Loc.S("YOUR COLONY");
                 else tag = "";
 
                 if (hot)
@@ -3363,7 +3523,7 @@ namespace SolarMajesty
                     if (demoLocked) tag = Loc.S("CLEAR EARTH FIRST  ·  OR SKIP IN SETTINGS");
                     else if (!unlocked)
                         tag = !DevTools.Enabled ? Loc.S("LOCKED") : shift ? Loc.S("CLICK TO UNLOCK") : Loc.S("LOCKED  ·  SHIFT+CLICK");
-                    else if (DemoSettings.SaveExists && body == _loop.ActiveBody) tag = Loc.S("CLICK TO CONTINUE");
+                    else if (DemoSettings.SaveExists && !_loop.OutsideCampaign && body == _loop.ActiveBody) tag = Loc.S("CLICK TO CONTINUE");
                     else tag = Loc.S("CLICK TO LAND");
                 }
 
@@ -3549,7 +3709,7 @@ namespace SolarMajesty
                 return;
             }
 
-            bool iron = ReplayRules.BlocksManualSavesAndReloads;
+            bool iron = Rules.BlocksManualSavesAndReloads;
             float h = Mathf.Min(_sh - 20f, Mathf.Max(iron ? 372f : 432f, _pauseMeasuredH));
             float pw = Mathf.Min(W(440f), _sw - M * 2f);
             var rect = new Rect((_sw - pw) * 0.5f, Mathf.Max(10f, (_sh - h) * 0.5f), pw, h);
@@ -4134,6 +4294,14 @@ namespace SolarMajesty
         }
 
         /// <summary>Wrapped paragraph at its measured height; returns the y below it.</summary>
+        /// <summary>As <see cref="WrapBlock"/>, but draws nothing that would cross <paramref name="limit"/>.</summary>
+        private float WrapBlockAbove(Rect c, float y, float limit, string text)
+        {
+            if (string.IsNullOrEmpty(text)) return y;
+            float h = _wrap.CalcHeight(new GUIContent(text), c.width);
+            return y + h > limit ? limit : WrapBlock(c, y, text);
+        }
+
         private float WrapBlock(Rect c, float y, string text)
         {
             if (string.IsNullOrEmpty(text)) return y;

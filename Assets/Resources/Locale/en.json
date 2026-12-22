@@ -163,6 +163,16 @@
    "tr": "A courier took Yard B. They already said freight after. Believe them."
   },
   {
+   "en": "A cracked shell of ice over a dark sea. Ice is everywhere; ore is thin and power is dear.",
+   "key": "",
+   "tr": "A cracked shell of ice over a dark sea. Ice is everywhere; ore is thin and power is dear."
+  },
+  {
+   "en": "A cratered moon inside a giant's radiation belts. Crews tire fast away from shelter.",
+   "key": "",
+   "tr": "A cratered moon inside a giant's radiation belts. Crews tire fast away from shelter."
+  },
+  {
    "en": "A den crawled out of the fog. {0} walked it. Clear Threat is now a place, not a rumor.",
    "key": "",
    "tr": "A den crawled out of the fog. {0} walked it. Clear Threat is now a place, not a rumor."
@@ -398,6 +408,11 @@
    "tr": "Aid Station · paid patch"
   },
   {
+   "en": "Ancient ruins",
+   "key": "",
+   "tr": "Ancient ruins"
+  },
+  {
    "en": "Anvil",
    "key": "",
    "tr": "Anvil"
@@ -528,6 +543,11 @@
    "tr": "Asteroid Belt"
   },
   {
+   "en": "Asteroid cluster",
+   "key": "",
+   "tr": "Asteroid cluster"
+  },
+  {
    "en": "At the workshop. Flags nearby pull harder.",
    "key": "",
    "tr": "At the workshop. Flags nearby pull harder."
@@ -561,6 +581,11 @@
    "en": "BANNERS",
    "key": "",
    "tr": "BANNERS"
+  },
+  {
+   "en": "BEYOND SOL",
+   "key": "",
+   "tr": "BEYOND SOL"
   },
   {
    "en": "BLEEDING",
@@ -668,6 +693,16 @@
    "tr": "Berth 20 worker drones at your charging stations."
   },
   {
+   "en": "Beyond Sol",
+   "key": "",
+   "tr": "Beyond Sol"
+  },
+  {
+   "en": "Black basalt and open vents. Fissile and metals run rich, ice is absent and the ground is hostile.",
+   "key": "",
+   "tr": "Black basalt and open vents. Fissile and metals run rich, ice is absent and the ground is hostile."
+  },
+  {
    "en": "Blacksmith",
    "key": "",
    "tr": "Blacksmith"
@@ -701,6 +736,11 @@
    "en": "Bloom. Greens the crust. Takes Terraform cheap; slow to fight or wander.",
    "key": "",
    "tr": "Bloom. Greens the crust. Takes Terraform cheap; slow to fight or wander."
+  },
+  {
+   "en": "Blue star",
+   "key": "",
+   "tr": "Blue star"
   },
   {
    "en": "Booting.",
@@ -741,6 +781,11 @@
    "en": "Bounty escrowed from EU. Bots keep their EU share; the till takes its cut.",
    "key": "",
    "tr": "Bounty escrowed from EU. Bots keep their EU share; the till takes its cut."
+  },
+  {
+   "en": "Broken ground: more exposed ore and more rock outcrops.",
+   "key": "",
+   "tr": "Broken ground: more exposed ore and more rock outcrops."
   },
   {
    "en": "Browning out",
@@ -951,6 +996,11 @@
    "en": "Campaign Complete",
    "key": "",
    "tr": "Campaign Complete"
+  },
+  {
+   "en": "Can't build on lava.",
+   "key": "",
+   "tr": "Can't build on lava."
   },
   {
    "en": "Can't build on water.",
@@ -1393,6 +1443,11 @@
    "tr": "Creepers chew the farms."
   },
   {
+   "en": "Crews in the open tire from radiation.",
+   "key": "",
+   "tr": "Crews in the open tire from radiation."
+  },
+  {
    "en": "Cryo Lock",
    "key": "",
    "tr": "Cryo Lock"
@@ -1653,6 +1708,11 @@
    "tr": "Dust Stalker"
   },
   {
+   "en": "Dust and bare rock under thin air. Metals are close to the surface; water is not.",
+   "key": "",
+   "tr": "Dust and bare rock under thin air. Metals are close to the surface; water is not."
+  },
+  {
    "en": "Dust creepers on the farm — post Defend Area.",
    "key": "",
    "tr": "Dust creepers on the farm — post Defend Area."
@@ -1661,6 +1721,11 @@
    "en": "Dust hoppers at the Commons — post Clear Threat.",
    "key": "",
    "tr": "Dust hoppers at the Commons — post Clear Threat."
+  },
+  {
+   "en": "Dust storms",
+   "key": "",
+   "tr": "Dust storms"
   },
   {
    "en": "Dust ticks on the ore — post Defend Area.",
@@ -2298,6 +2363,16 @@
    "tr": "GUIDED START"
   },
   {
+   "en": "Garden world",
+   "key": "",
+   "tr": "Garden world"
+  },
+  {
+   "en": "Gas-giant moon",
+   "key": "",
+   "tr": "Gas-giant moon"
+  },
+  {
    "en": "Gates are met. Worker bots stay on this claim. The till keeps filling with EU.",
    "key": "",
    "tr": "Gates are met. Worker bots stay on this claim. The till keeps filling with EU."
@@ -2678,6 +2753,11 @@
    "tr": "Hospitality, Itemized"
   },
   {
+   "en": "Hostile hives",
+   "key": "",
+   "tr": "Hostile hives"
+  },
+  {
    "en": "Hunt the Wisps",
    "key": "",
    "tr": "Hunt the Wisps"
@@ -2766,6 +2846,11 @@
    "en": "Ice crust, radiation. Fissure leeches and ice wisps drain Power (F2). Ice creepers on farms (F5). Hold pop 14.",
    "key": "",
    "tr": "Ice crust, radiation. Fissure leeches and ice wisps drain Power (F2). Ice creepers on farms (F5). Hold pop 14."
+  },
+  {
+   "en": "Ice shell",
+   "key": "",
+   "tr": "Ice shell"
   },
   {
    "en": "Ice wisps off the crust — post Clear Threat.",
@@ -2923,6 +3008,11 @@
    "tr": "L3"
   },
   {
+   "en": "LAND ON {0}  ·  SLOT {1}",
+   "key": "",
+   "tr": "LAND ON {0}  ·  SLOT {1}"
+  },
+  {
    "en": "LANGUAGE",
    "key": "",
    "tr": "LANGUAGE"
@@ -3058,6 +3148,16 @@
    "tr": "Launch craft"
   },
   {
+   "en": "Lava burns a robot that crosses it — robots do not route around the channels.",
+   "key": "",
+   "tr": "Lava burns a robot that crosses it — robots do not route around the channels."
+  },
+  {
+   "en": "Lava channels burn robots that cross them.",
+   "key": "",
+   "tr": "Lava channels burn robots that cross them."
+  },
+  {
    "en": "Lay out the solar field. It pays EU. Wisps will come for it.",
    "key": "",
    "tr": "Lay out the solar field. It pays EU. Wisps will come for it."
@@ -3186,6 +3286,11 @@
    "en": "Long Service",
    "key": "",
    "tr": "Long Service"
+  },
+  {
+   "en": "Loose dunes slow travel.",
+   "key": "",
+   "tr": "Loose dunes slow travel."
   },
   {
    "en": "Low Battery: Earth ship ×1.55 slower and +80 EU dock fee. Drop stockpile is unchanged.",
@@ -3473,9 +3578,24 @@
    "tr": "More charging slots for growth."
   },
   {
+   "en": "More dens, and each one holds more.",
+   "key": "",
+   "tr": "More dens, and each one holds more."
+  },
+  {
    "en": "More dens, more wisps, a bigger till to fill.",
    "key": "",
    "tr": "More dens, more wisps, a bigger till to fill."
+  },
+  {
+   "en": "More resource nodes and better mines; expansion draws more attention.",
+   "key": "",
+   "tr": "More resource nodes and better mines; expansion draws more attention."
+  },
+  {
+   "en": "More sites to explore and faster research.",
+   "key": "",
+   "tr": "More sites to explore and faster research."
   },
   {
    "en": "Move the pointer; push an edge to pan",
@@ -3753,6 +3873,11 @@
    "tr": "Objectives"
   },
   {
+   "en": "Ocean archipelago",
+   "key": "",
+   "tr": "Ocean archipelago"
+  },
+  {
    "en": "On duty",
    "key": "",
    "tr": "On duty"
@@ -3768,6 +3893,11 @@
    "tr": "On {0}."
   },
   {
+   "en": "One face always toward its star. You build on the twilight line, in long shadow.",
+   "key": "",
+   "tr": "One face always toward its star. You build on the twilight line, in long shadow."
+  },
+  {
    "en": "Open Hands: cheaper flags (hunger +0.26, past the 0.75 greed bypass). Less courage.",
    "key": "",
    "tr": "Open Hands: cheaper flags (hunger +0.26, past the 0.75 greed bypass). Less courage."
@@ -3778,6 +3908,11 @@
    "tr": "Open Hands: they will take a cheap flag. Hunger is past the greed gate. Courage is not."
   },
   {
+   "en": "Open air, forest and rivers. Easy living, and the wildlife knows it.",
+   "key": "",
+   "tr": "Open air, forest and rivers. Easy living, and the wildlife knows it."
+  },
+  {
    "en": "Open run: manual slot saves and body restarts stay available.",
    "key": "",
    "tr": "Open run: manual slot saves and body restarts stay available."
@@ -3786,6 +3921,11 @@
    "en": "Ops Unit",
    "key": "",
    "tr": "Ops Unit"
+  },
+  {
+   "en": "Orange star",
+   "key": "",
+   "tr": "Orange star"
   },
   {
    "en": "Orbit",
@@ -4173,6 +4313,11 @@
    "tr": "Power Systems"
   },
   {
+   "en": "Power costs more, crews move slower and you see less far.",
+   "key": "",
+   "tr": "Power costs more, crews move slower and you see less far."
+  },
+  {
    "en": "Powered",
    "key": "",
    "tr": "Powered"
@@ -4216,6 +4361,11 @@
    "en": "QUIT",
    "key": "",
    "tr": "QUIT"
+  },
+  {
+   "en": "Quakes",
+   "key": "",
+   "tr": "Quakes"
   },
   {
    "en": "RAID",
@@ -4311,6 +4461,11 @@
    "en": "ROCK TICK",
    "key": "",
    "tr": "ROCK TICK"
+  },
+  {
+   "en": "ROLL",
+   "key": "",
+   "tr": "ROLL"
   },
   {
    "en": "Radiation outside the Commons — robots take damage far from campus.",
@@ -4421,6 +4576,11 @@
    "en": "Red dust. Wisps raid solar farms (F2); dust creepers chew farms (F5). Hold pop 16, then the Colony Lifter Mk III.",
    "key": "",
    "tr": "Red dust. Wisps raid solar farms (F2); dust creepers chew farms (F5). Hold pop 16, then the Colony Lifter Mk III."
+  },
+  {
+   "en": "Red dwarf",
+   "key": "",
+   "tr": "Red dwarf"
   },
   {
    "en": "Regen Necklace",
@@ -4563,6 +4723,11 @@
    "tr": "Revive Beacon"
   },
   {
+   "en": "Rich veins",
+   "key": "",
+   "tr": "Rich veins"
+  },
+  {
    "en": "Right stick X",
    "key": "",
    "tr": "Right stick X"
@@ -4633,6 +4798,11 @@
    "tr": "Rock ticks on the ore — post Defend Area."
   },
   {
+   "en": "Rocky desert",
+   "key": "",
+   "tr": "Rocky desert"
+  },
+  {
    "en": "Root the Hopper Saboteurs",
    "key": "",
    "tr": "Root the Hopper Saboteurs"
@@ -4641,6 +4811,11 @@
    "en": "Roster · status",
    "key": "",
    "tr": "Roster · status"
+  },
+  {
+   "en": "Rubble tied together by almost nothing. Rich ore, poor farms, and everything must be anchored.",
+   "key": "",
+   "tr": "Rubble tied together by almost nothing. Rich ore, poor farms, and everything must be anchored."
   },
   {
    "en": "Run Earth, Luna and Mars.",
@@ -4688,6 +4863,11 @@
    "tr": "SCT {0}  ENG {1}  DEF {2}  MED {3}"
   },
   {
+   "en": "SEED",
+   "key": "",
+   "tr": "SEED"
+  },
+  {
    "en": "SEND",
    "key": "",
    "tr": "SEND"
@@ -4731,6 +4911,16 @@
    "en": "SLOT {0}",
    "key": "",
    "tr": "SLOT {0}"
+  },
+  {
+   "en": "SLOT {0}  ·  empty",
+   "key": "",
+   "tr": "SLOT {0}  ·  empty"
+  },
+  {
+   "en": "SLOT {0}  ·  in use",
+   "key": "",
+   "tr": "SLOT {0}  ·  in use"
   },
   {
    "en": "SOIL CREEPER",
@@ -4801,6 +4991,11 @@
    "en": "Sampling for the lab.",
    "key": "",
    "tr": "Sampling for the lab."
+  },
+  {
+   "en": "Sandbars join the islands.",
+   "key": "",
+   "tr": "Sandbars join the islands."
   },
   {
    "en": "Satellite link: Kinetic Lance, Med-Drop, Survey Sweep, Till Audit. Cheaper near an uplink.",
@@ -5183,6 +5378,16 @@
    "tr": "Start"
   },
   {
+   "en": "Starts a new colony. Only the chosen slot is replaced; autosave follows the new colony.",
+   "key": "",
+   "tr": "Starts a new colony. Only the chosen slot is replaced; autosave follows the new colony."
+  },
+  {
+   "en": "Stellar flares",
+   "key": "",
+   "tr": "Stellar flares"
+  },
+  {
    "en": "Stilt Arcology",
    "key": "",
    "tr": "Stilt Arcology"
@@ -5518,6 +5723,11 @@
    "tr": "That building needs research first."
   },
   {
+   "en": "That colony stands on a world this game no longer has.",
+   "key": "",
+   "tr": "That colony stands on a world this game no longer has."
+  },
+  {
    "en": "That is a decree, not a leash. Post it. If nobody wants it, that is a you problem.",
    "key": "",
    "tr": "That is a decree, not a leash. Post it. If nobody wants it, that is a you problem."
@@ -5758,6 +5968,11 @@
    "tr": "This is the big yard. Clear the dens and fill the till."
   },
   {
+   "en": "This world is yours. Keep building here, or choose another from the title.",
+   "key": "",
+   "tr": "This world is yours. Keep building here, or choose another from the title."
+  },
+  {
    "en": "Three dens near the yard. Seal them before the creepers move in.",
    "key": "",
    "tr": "Three dens near the yard. Seal them before the creepers move in."
@@ -5771,6 +5986,11 @@
    "en": "Ticks steal from mines. Rim watch.",
    "key": "",
    "tr": "Ticks steal from mines. Rim watch."
+  },
+  {
+   "en": "Tidally locked",
+   "key": "",
+   "tr": "Tidally locked"
   },
   {
    "en": "Till Audit",
@@ -5938,6 +6158,11 @@
    "tr": "Village Charger"
   },
   {
+   "en": "Volcanic",
+   "key": "",
+   "tr": "Volcanic"
+  },
+  {
    "en": "WINDOWED",
    "key": "",
    "tr": "WINDOWED"
@@ -6011,6 +6236,11 @@
    "en": "Ward the furrows. Soil creepers chew farms. Aegis and Triage will hold a field cheaper than they will hunt a den. Tempt them accordingly.",
    "key": "",
    "tr": "Ward the furrows. Soil creepers chew farms. Aegis and Triage will hold a field cheaper than they will hunt a den. Tempt them accordingly."
+  },
+  {
+   "en": "Warm seas and scattered islands. Farms thrive, ore is scarce and water limits where you can build.",
+   "key": "",
+   "tr": "Warm seas and scattered islands. Farms thrive, ore is scarce and water limits where you can build."
   },
   {
    "en": "Watch the rim. Unlocks Sentinel shop — they take Defend cheap.",
@@ -6096,6 +6326,11 @@
    "en": "Welding {0}. Pay holds.",
    "key": "",
    "tr": "Welding {0}. Pay holds."
+  },
+  {
+   "en": "White star",
+   "key": "",
+   "tr": "White star"
   },
   {
    "en": "Wisps raid the solar farms. Creepers chew the furrows. Post flags for both.",
@@ -6206,6 +6441,11 @@
    "en": "Yard restored — {0} modules on {1}.",
    "key": "",
    "tr": "Yard restored — {0} modules on {1}."
+  },
+  {
+   "en": "Yellow star",
+   "key": "",
+   "tr": "Yellow star"
   },
   {
    "en": "You are the Core. Your bots do the work.",
@@ -6573,6 +6813,11 @@
    "tr": "orders exclude {0}"
   },
   {
+   "en": "place a Landing Pad",
+   "key": "",
+   "tr": "place a Landing Pad"
+  },
+  {
    "en": "potions",
    "key": "",
    "tr": "potions"
@@ -6808,6 +7053,11 @@
    "tr": "{0}  ·  {1}\n{2}  ·  RMB cancel{3}  ·  w {4:F1}{5}"
   },
   {
+   "en": "{0}  ·  {1}  ·  {2} °C  ·  {3} g",
+   "key": "",
+   "tr": "{0}  ·  {1}  ·  {2} °C  ·  {3} g"
+  },
+  {
    "en": "{0} EU",
    "key": "",
    "tr": "{0} EU"
@@ -6951,6 +7201,11 @@
    "en": "{0} holds — campaign spine complete",
    "key": "",
    "tr": "{0} holds — campaign spine complete"
+  },
+  {
+   "en": "{0} holds — choose another world from the title",
+   "key": "",
+   "tr": "{0} holds — choose another world from the title"
   },
   {
    "en": "{0} hostile locked for {1:0} s",
@@ -7131,6 +7386,11 @@
    "en": "{0} staged on the Landing Pad. Launch gate is open.",
    "key": "",
    "tr": "{0} staged on the Landing Pad. Launch gate is open."
+  },
+  {
+   "en": "{0} system  ·  {1}  ·  {2}",
+   "key": "",
+   "tr": "{0} system  ·  {1}  ·  {2}"
   },
   {
    "en": "{0} tempted · {1}",

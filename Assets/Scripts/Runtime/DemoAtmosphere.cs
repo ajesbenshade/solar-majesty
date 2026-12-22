@@ -64,7 +64,7 @@ namespace SolarMajesty
             sun.shadows = LightShadows.Soft;
             // Mars concept wants long readable shadows, not hard black plates: shadowed dirt
             // should hold >= 60 % of lit-dirt luminance (dream-loop round 6 Tier 2 gate).
-            sun.shadowStrength = WorldLook.SunShadowStrength(body.Id);
+            sun.shadowStrength = WorldLook.SunShadowStrength(body.Authored(WorldAspect.Sky));
             sun.shadowBias = 0.04f;
             sun.shadowNormalBias = 0.55f;
             sun.shadowNearPlane = 0.2f;
@@ -89,7 +89,7 @@ namespace SolarMajesty
             if (fill == null) fill = go.AddComponent<Light>();
             fill.type = LightType.Directional;
             fill.color = body.FillColor;
-            fill.intensity = WorldLook.FillIntensity(body.Id);
+            fill.intensity = WorldLook.FillIntensity(body.Authored(WorldAspect.Sky));
             fill.shadows = LightShadows.None;
             return fill;
         }
@@ -105,7 +105,7 @@ namespace SolarMajesty
             // Glossy surfaces mirror the environment. The Procedural skybox keeps a Rayleigh-blue
             // zenith even with an orange tint, which put a cool cast on every white hull; Mars
             // reflects a warm dust cubemap instead (salmon horizon, muted ochre zenith).
-            if (body.Id == CelestialBodyId.Mars)
+            if (body.Authored(WorldAspect.Sky) == CelestialBodyId.Mars)
             {
                 RenderSettings.defaultReflectionMode = UnityEngine.Rendering.DefaultReflectionMode.Custom;
                 RenderSettings.customReflectionTexture = MarsReflectionCube(body);
@@ -122,7 +122,7 @@ namespace SolarMajesty
             RenderSettings.fog = true;
             RenderSettings.fogColor = body.FogColor;
 
-            if (body.Id == CelestialBodyId.Mars)
+            if (body.Authored(WorldAspect.Sky) == CelestialBodyId.Mars)
             {
                 // Linear so the far ground tints without washing hulls. Catalog FogStart/FogEnd
                 // are the play-ortho 10 hint; SyncFog stretches them with live camera depth so
@@ -167,7 +167,7 @@ namespace SolarMajesty
                 _dioramaFog = false;
                 ConfigureAmbientAndFog(body);
             }
-            if (body.Id != CelestialBodyId.Mars) return;
+            if (body.Authored(WorldAspect.Sky) != CelestialBodyId.Mars) return;
 
             ComputeMarsLinearFog(
                 body,
@@ -289,11 +289,11 @@ namespace SolarMajesty
         {
             if (cam == null) return;
             // Mars: salmon haze clear (not dark void) so the upper ortho band never goes black.
-            cam.backgroundColor = body != null && body.Id == CelestialBodyId.Mars
+            cam.backgroundColor = body != null && body.Authored(WorldAspect.Sky) == CelestialBodyId.Mars
                 ? PlanetaryMapDressing.VoidFillColor(body)
                 : PlanetaryMapDressing.VoidFillColor(body);
             cam.farClipPlane = Mathf.Max(cam.farClipPlane, 2000f);
-            if (body != null && body.Id == CelestialBodyId.Mars)
+            if (body != null && body.Authored(WorldAspect.Sky) == CelestialBodyId.Mars)
                 cam.clearFlags = CameraClearFlags.SolidColor;
             else if (cam.clearFlags != CameraClearFlags.Skybox)
                 cam.clearFlags = CameraClearFlags.SolidColor;
@@ -343,7 +343,7 @@ namespace SolarMajesty
             var profile = volume.profile;
             if (profile == null) return;
 
-            LookVolume.Apply(profile, WorldLook.For(body.Id), body.GradeFilter, LookVolume.CurrentTier);
+            LookVolume.Apply(profile, WorldLook.For(body.Authored(WorldAspect.Sky)), body.GradeFilter, LookVolume.CurrentTier);
             _gradedQuality = QualitySettings.GetQualityLevel();
         }
 

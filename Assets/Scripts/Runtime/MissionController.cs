@@ -33,6 +33,9 @@ namespace SolarMajesty
         [SerializeField] private float missionDeadlineSeconds = 900f;
 
         private GameLoop _loop;
+
+        // The rules of the colony on screen; the process-wide settings when there is none.
+        private RunRules Rules => _loop != null ? _loop.Rules : RunRules.Current();
         private MissionState _state = MissionState.Active;
         private bool _armed;
         private bool _winLatched;
@@ -102,8 +105,10 @@ namespace SolarMajesty
             {
                 if (_state == MissionState.Won)
                 {
-                    if (ReplayRules.IsEndless)
+                    if (Rules.IsEndless)
                         return Loc.S("Keep colonizing — dens quiet, colony holding");
+                    if (_loop != null && _loop.OutsideCampaign)
+                        return Loc.F("{0} holds — choose another world from the title", _loop.BodyProfile.DisplayNameText);
                     if (_loop != null && !CampaignProgress.NextAfter(_loop.ActiveBody).HasValue)
                         return Loc.F("{0} holds — campaign spine complete", _loop.BodyProfile?.DisplayNameText ?? Loc.S("Outpost"));
                     return Loc.S("Outpost secured — advance the campaign");
@@ -122,9 +127,9 @@ namespace SolarMajesty
                 if (!LaunchReady)
                 {
                     if (_loop != null && _loop.Research != null &&
-                        !_loop.Research.HasLaunchUnlockFor(_loop.ActiveBody))
+                        !_loop.Research.HasLaunchUnlockFor(_loop.BodyProfile))
                     {
-                        string craft = _loop.Research.LaunchTechLabel(_loop.ActiveBody);
+                        string craft = _loop.Research.LaunchTechLabel(_loop.BodyProfile);
                         return Loc.F("Research {0} (TECH · T) — then place a Landing Pad", craft);
                     }
                     return Loc.S("Place a Landing Pad — departure craft stages there");
@@ -137,8 +142,10 @@ namespace SolarMajesty
         {
             get
             {
-                if (ReplayRules.IsEndless)
+                if (Rules.IsEndless)
                     return Loc.S("KEEP COLONIZING");
+                if (_loop != null && _loop.OutsideCampaign)
+                    return Loc.S("OUTPOST SECURED");
                 if (_loop != null && !CampaignProgress.NextAfter(_loop.ActiveBody).HasValue)
                     return Loc.S("CAMPAIGN COMPLETE");
                 return Loc.S("OUTPOST SECURED");
@@ -149,7 +156,7 @@ namespace SolarMajesty
         {
             get
             {
-                if (ReplayRules.IsEndless)
+                if (Rules.IsEndless)
                 {
                     var endless = _loop != null ? _loop.BodyProfile : null;
                     if (endless != null && !string.IsNullOrEmpty(endless.EndlessLog))
@@ -157,7 +164,7 @@ namespace SolarMajesty
                     return Loc.S("Gates met. Stay on this world — rating stands while you keep expanding.");
                 }
                 var body = _loop != null ? _loop.BodyProfile : null;
-                if (body != null && CampaignCutsceneCatalog.TryGetVictory(body.Id, out var cut))
+                if (body != null && CampaignCutsceneCatalog.TryGetVictory(body.Authored(WorldAspect.Story), out var cut))
                     return cut.LogParagraphText;
                 if (body != null && !string.IsNullOrEmpty(body.VictoryLog))
                     return body.VictoryLogText;
@@ -169,8 +176,10 @@ namespace SolarMajesty
         {
             get
             {
-                if (ReplayRules.IsEndless)
+                if (Rules.IsEndless)
                     return Loc.S("Endless mode: no launch to the next world. Keep the colony standing.");
+                if (_loop != null && _loop.OutsideCampaign)
+                    return Loc.S("This world is yours. Keep building here, or choose another from the title.");
                 if (DemoSettings.FirstHourDemo)
                 {
                     string craft = _loop != null && _loop.Research != null
@@ -343,10 +352,13 @@ namespace SolarMajesty
             _winLatched = true;
         }
 
-        /// <summary>EditMode: set the three gates without a live colony or a world refresh.</summary>
-        public void ArmForTests(bool densCleared, bool sustainComplete, bool launchReady)
+        /// <summary>
+        /// Tests: set the three gates without a world refresh. EditMode drops the colony too; a
+        /// play test keeps it (<paramref name="keepColony"/>) so the win runs its real consequences.
+        /// </summary>
+        public void ArmForTests(bool densCleared, bool sustainComplete, bool launchReady, bool keepColony = false)
         {
-            _loop = null;
+            if (!keepColony) _loop = null;
             _armed = true;
             _state = MissionState.Active;
             _winLatched = false;
@@ -489,8 +501,8 @@ namespace SolarMajesty
                 return;
 
             _loop.NoteBodyConquered();
-            bool nextBuilt = VictoryOffer.NextIsBuilt(_loop.ActiveBody);
-            var offer = VictoryOffer.For(_loop.ActiveBody, nextBuilt, ReplayRules.IsEndless);
+            bool nextBuilt = VictoryOffer.NextIsBuilt(_loop.BodyProfile);
+            var offer = VictoryOffer.For(_loop.BodyProfile, nextBuilt, Rules.IsEndless);
             if (offer.HoldSim)
                 _loop.HoldForVictory();
 
@@ -502,11 +514,11 @@ namespace SolarMajesty
                 ColonyLayout.CampusOriginFor(_loop.FocusedCampus),
                 new Color(0.35f, 0.95f, 0.55f));
             _loop.LogOverseer(offer.Body);
-            if (ReplayRules.IsEndless)
+            if (Rules.IsEndless)
                 Debug.Log("[Mission] Victory — keep colonizing. Rating stands.");
             else
                 Debug.Log("[Mission] Victory — dens cleared, colony sustained, launch ready.");
-            if (!ReplayRules.IsEndless && !CampaignProgress.NextAfter(_loop.ActiveBody).HasValue)
+            if (!Rules.IsEndless && !_loop.OutsideCampaign && !CampaignProgress.NextAfter(_loop.ActiveBody).HasValue)
                 Debug.Log("[Mission] Campaign spine complete.");
         }
 

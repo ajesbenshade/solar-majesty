@@ -28,7 +28,7 @@ namespace SolarMajesty
     /// Player may only place buildings and post flags — never command specialists.
     /// </summary>
     [DefaultExecutionOrder(-50)]
-    public class GameLoop : MonoBehaviour
+    public class GameLoop : MonoBehaviour, IOverseerCommandExecutor, IColonySimHost
     {
         [Header("Scene refs")]
         [SerializeField] private IsoGrid grid;
@@ -85,7 +85,10 @@ namespace SolarMajesty
         [SerializeField] private int worldSeedOverride = 0;
         [SerializeField] private bool advanceSeedOnRestart = true;
 
-        // Pure systems
+        /// <summary>The colony simulation: clock, random stream, command queue and pure systems.</summary>
+        public ColonySim Sim { get; private set; }
+
+        // Pure systems (this scene's view of <see cref="Sim"/>)
         public ResourceManager Resources { get; private set; }
         public FlagManager Flags { get; private set; }
         public BuildingPlacer Placer { get; private set; }
@@ -124,6 +127,9 @@ namespace SolarMajesty
         public GuildBenefitDirector GuildBenefits { get; private set; }
         public IReadOnlyList<HeroParty> Parties => _parties;
         public CelestialBodyId ActiveBody => celestialBody;
+
+        /// <summary>Whose decrees, cutscenes and advisor lines this world tells.</summary>
+        private CelestialBodyId StoryBody => _body != null ? _body.Authored(WorldAspect.Story) : celestialBody;
         public bool StartsEmpty => !spawnShowcaseColony;
         public bool SpawnWaystationInn => spawnWaystationInn;
         public DemoScreen Screen { get; private set; } = DemoScreen.Title;
@@ -186,7 +192,34 @@ namespace SolarMajesty
         public float LastStillOrtho { get; private set; }
         public CelestialBodyProfile BodyProfile => _body;
         public PlanetaryWorldGen World => _world;
-        public int MoonSeedValue => BodySeed.Current;
+        public int MoonSeedValue => WorldSeed;
+
+        /// <summary>The seed this colony's world was generated from. The sim owns it once it exists.</summary>
+        public int WorldSeed => Sim != null ? Sim.Seed : BodySeed.Current;
+
+        /// <summary>
+        /// The rules this colony runs under, read from its sim. The local overseer's follow the
+        /// title-screen settings; <see cref="PinRules"/> gives a colony rules of its own (a replay,
+        /// or a second overseer in the same process).
+        /// </summary>
+        public RunRules Rules
+        {
+            get
+            {
+                if (Sim == null) return RunRules.Current();
+                if (!_rulesPinned) Sim.Rules = RunRules.Current();
+                return Sim.Rules;
+            }
+        }
+
+        private bool _rulesPinned;
+
+        public void PinRules(RunRules rules)
+        {
+            if (Sim == null) return;
+            Sim.Rules = rules;
+            _rulesPinned = true;
+        }
 
         public void SetTool(OverseerTool tool) => ApplyTool(tool);
 
@@ -223,7 +256,7 @@ namespace SolarMajesty
         public void ApplyReplayToBrain()
         {
             if (Brain == null) return;
-            Brain.ConsiderRangeScale = Mathf.Clamp(ReplayRules.ConsiderRangeScale, 0.8f, 1.55f);
+            Brain.ConsiderRangeScale = Mathf.Clamp(Rules.ConsiderRangeScale, 0.8f, 1.55f);
         }
 
         private OverseerScoreInput BuildScoreInput()
@@ -432,7 +465,6 @@ namespace SolarMajesty
         private IsometricCameraController _isoCam;
         private string _stillLeftoverNote = "none";
         private Transform _threatRoot;
-        private float _constructionTick;
 
         [Header("Tuning (Inspector)")]
         [SerializeField] private SpecialistBrainTuning brainTuning = new SpecialistBrainTuning();
@@ -478,7 +510,47 @@ namespace SolarMajesty
             new Dictionary<int, List<DustStalkerAgent>>();
         private readonly HashSet<int> _kingdomAnnounced = new HashSet<int>();
         private int _heroDeaths;
-        private readonly SimClock _sim = new SimClock();
+        // These stand alone until BuildPureSystems points them at the sim, so a loop whose Awake has
+        // not run (EditMode tests) still has a clock, a stream and ids.
+        private SimClock _sim = new SimClock();
+        // Simulation randomness: seeded from the world seed and carried in the save.
+        private SimRng _simRng = new SimRng(1);
+        private System.Func<float, float> _simRngRange;
+        private EntityIds _entityIds = new EntityIds();
+
+        /// <summary>The seeded stream for simulation rolls. Cosmetic randomness must not draw from it.</summary>
+        public SimRng Rng => _simRng;
+
+        /// <summary>
+        /// True once this loop steps robots and fauna on the fixed tick (see
+        /// <see cref="SpecialistAgent.SimTick"/>). Turn off to run them per frame again, as they
+        /// did before the fixed step; do it before the first frame of play.
+        /// </summary>
+        public bool DrivesAgentSim { get; set; }
+
+        /// <summary>
+        /// <see cref="ColonySim.StateHash"/> plus the robots and fauna this scene holds: who exists,
+        /// their class, level, experience and purse. Positions and health are left out because
+        /// movement still runs per frame.
+        /// </summary>
+        public ulong WorldHash()
+        {
+            ulong h = Sim != null ? Sim.StateHash() : 0UL;
+            h = ColonySim.Combine(h, _agents.Count);
+            for (int i = 0; i < _agents.Count; i++)
+            {
+                SpecialistAgent a = _agents[i];
+                if (a == null || a.Data == null) continue;
+                SpecialistRecord r = a.ToRecord(corpse: false);
+                h = ColonySim.Combine(h, a.EntityId);
+                h = ColonySim.Combine(h, (int)r.Class);
+                h = ColonySim.Combine(h, r.Level);
+                h = ColonySim.Combine(h, r.Xp);
+                h = ColonySim.Combine(h, r.Credits);
+                h = ColonySim.Combine(h, a.IsIncapacitated ? 1 : 0);
+            }
+            return ColonySim.Combine(h, _stalkers.Count);
+        }
         private AdaptiveMusic _music;
         private double _playSeconds;
         private DebugHud _debugHud;
@@ -657,7 +729,6 @@ namespace SolarMajesty
         public bool IsVictoryHeld => _victoryHold;
         private GameObject _outpostBeacon;
         private readonly Dictionary<EntityId, float> _extractStamp = new Dictionary<EntityId, float>(8);
-        private readonly List<ConstructionOrder> _completedBuilds = new List<ConstructionOrder>(8);
         private float _emptyRosterTimer;
         private float _reviveReadyAt;
         private bool _revivePenaltyApplied;
@@ -746,7 +817,7 @@ namespace SolarMajesty
                 OverseerVoice.SpeakIfScripted(spoken);
         }
 
-        public bool JexLessonsOn => JexAdvisor.TrainingWheels(celestialBody);
+        public bool JexLessonsOn => JexAdvisor.TrainingWheels(StoryBody);
 
         /// <summary>Stalker drank the tank. Failure aside, not a sale.</summary>
         public void NoteIceSiphon() => TryJex(JexBeat.StalkerSiphon, true);
@@ -754,7 +825,7 @@ namespace SolarMajesty
         private bool TryJex(JexBeat beat, bool condition = true)
         {
             if (StillCaptureHold.Active) return false;
-            bool wheels = JexAdvisor.TrainingWheels(celestialBody);
+            bool wheels = JexAdvisor.TrainingWheels(StoryBody);
             if (!_jex.TrySpeak(beat, wheels, condition)) return false;
             LogOverseerScript(JexCatalog.Say(beat), 6.2f);
             return true;
@@ -906,6 +977,16 @@ namespace SolarMajesty
             _isoCam.AddShake(strength * falloff);
         }
 
+        private bool _lavaWarned;
+
+        /// <summary>Tell the overseer once per world that lava hurts.</summary>
+        public void NoteLavaExposure()
+        {
+            if (_lavaWarned) return;
+            _lavaWarned = true;
+            LogOverseer(Loc.S("Lava burns a robot that crosses it — robots do not route around the channels."));
+        }
+
         public void NoteRadiationExposure()
         {
             if (_radWarned) return;
@@ -943,7 +1024,10 @@ namespace SolarMajesty
             Achievements.BeginRun();
             Achievements.Earned += OnAchievementEarned;
             CampaignProgress.Ensure();
+            WorldDatabase.RegisterShipped(); // worlds beyond the five, when an asset ships them
+            SelectLaunchSystemOnce();
             celestialBody = BodySeed.LoadSavedBody();
+            string worldKey = BodySeed.LoadSavedKey();
             bool freshCampaign = CampaignSlots.ConsumeFresh();
             int pendingSlot = freshCampaign ? -1 : CampaignSlots.ConsumePendingLoad();
             SaveGame pendingSave = null;
@@ -964,8 +1048,11 @@ namespace SolarMajesty
                 CampaignSlots.AdoptStamp(pendingSave.campaignStamp);
                 celestialBody = (CelestialBodyId)pendingSave.body;
                 bootCiv = CivCatalog.FromSaved(pendingSave.civ);
+                worldKey = pendingSave.bodyKey;
                 CampaignProgress.UnlockThrough((CelestialBodyId)pendingSave.highestUnlocked);
-                CampaignProgress.UnlockThrough((CelestialBodyId)pendingSave.body);
+                // A world outside Sol borrows a Sol world's number; it unlocks nothing in the campaign.
+                if (!CelestialBodyCatalog.IsRegisteredKey(pendingSave.bodyKey))
+                    CampaignProgress.UnlockThrough((CelestialBodyId)pendingSave.body);
                 ReplayRules.Restore(pendingSave.replay);
                 if (pendingSave.rosterBlob != null)
                 {
@@ -981,10 +1068,14 @@ namespace SolarMajesty
                 DemoSettings.SaveExists = true;
                 bootCiv = CivCatalog.FromSaved(bootSave.civ);
                 CampaignProgress.UnlockThrough((CelestialBodyId)bootSave.highestUnlocked);
-                CampaignProgress.UnlockThrough((CelestialBodyId)bootSave.body);
+                if (!CelestialBodyCatalog.IsRegisteredKey(bootSave.bodyKey))
+                    CampaignProgress.UnlockThrough((CelestialBodyId)bootSave.body);
                 // An explicit travel/retry request takes precedence over the last active planet.
                 if (!DemoSettings.BootStraightIntoPlay)
+                {
                     celestialBody = (CelestialBodyId)bootSave.body;
+                    worldKey = bootSave.bodyKey;
+                }
                 ReplayRules.Restore(bootSave.replay);
                 if (bootSave.rosterBlob != null)
                 {
@@ -1004,27 +1095,42 @@ namespace SolarMajesty
                 DemoSettings.SaveExists = true;
                 DemoSettings.SaveLoadNotice = Loc.S("We couldn't read this colony or its backup. Your save files are unchanged.");
             }
-            if (!CampaignProgress.IsUnlocked(celestialBody))
-                celestialBody = CelestialBodyId.Earth;
+            // A world outside Sol is a registered profile. The enum then names the Sol world it
+            // borrows authored content from, and campaign unlocks do not apply to it. A generated
+            // world is stored as its key alone (in prefs or in the save just read), so its system
+            // is built again from the key here.
+            StarSystemGenerator.EnsureRegistered(worldKey);
+            if (CelestialBodyCatalog.TryGetRegistered(worldKey, out CelestialBodyProfile registered))
+            {
+                _body = registered;
+                celestialBody = registered.Id;
+            }
+            else
+            {
+                if (!CampaignProgress.IsUnlocked(celestialBody))
+                    celestialBody = CelestialBodyId.Earth;
+                _body = CelestialBodyCatalog.Get(celestialBody);
+            }
             // Keep the carried choice in step with the campaign, so travel to a world with no
             // save of its own still boots this civ.
             if (bootCiv != carriedCiv)
                 CivChoice.Set(bootCiv);
             SetCiv(CivModifiers.For(bootCiv));
-            _body = CelestialBodyCatalog.Get(celestialBody);
             ModularBuildingFactory.BindBody(_body);
             IndustrialArtDressing.BindBody(_body);
-            BodySeed.Ensure(celestialBody, worldSeedOverride);
+            // A registered world's seed, snapshot, campus and roster are stored under its own
+            // key, so the Sol world it borrows from is left alone.
+            BodySeed.Ensure(_body, worldSeedOverride);
             // Choose the world seed before generating its terrain, nodes and lairs.
             if (pendingOk)
                 BodySeed.SetAndPersist(pendingSave.seed);
             else if (!freshCampaign && worldSeedOverride == 0
-                     && SaveSystem.TryReadWorld(celestialBody, out var worldSave)
+                     && SaveSystem.TryReadWorld(_body, out var worldSave)
                      && CampaignSlots.LiveSnapshotMatches(worldSave.campaignStamp))
                 BodySeed.SetAndPersist(worldSave.seed);
             else if (!freshCampaign && worldSeedOverride == 0
                      && SaveSystem.TryRead(SaveSystem.AutosaveSlot, out var latestSave)
-                     && latestSave.body == (int)celestialBody
+                     && latestSave.IsWorld(_body)
                      && CampaignSlots.LiveSnapshotMatches(latestSave.campaignStamp))
                 BodySeed.SetAndPersist(latestSave.seed);
 
@@ -1085,7 +1191,7 @@ namespace SolarMajesty
             // W2 arrival cuts replace stale Earth ArrivalLog and overlay Luna/Mars fauna tees.
             if (!StillCaptureHold.Active &&
                 _body != null &&
-                !CampaignCutsceneCatalog.TryGetArrival(_body.Id, out _) &&
+                !CampaignCutsceneCatalog.TryGetArrival(StoryBody, out _) &&
                 !string.IsNullOrEmpty(_body.ArrivalLog))
             {
                 Log.Push(_body.ArrivalLogText);
@@ -1101,7 +1207,7 @@ namespace SolarMajesty
             else
                 EnterTitle();
 
-            Debug.Log($"[GameLoop] Demo ready — {_body.DisplayName} seed={BodySeed.Current}" +
+            Debug.Log($"[GameLoop] Demo ready — {_body.DisplayName} seed={WorldSeed}" +
                       (StartsEmpty ? " (empty start)." : "."));
         }
 
@@ -1121,6 +1227,24 @@ namespace SolarMajesty
             }
         }
 
+        /// <summary>
+        /// With -recordcommands, leave this world's applied commands in the logs folder when the
+        /// scene goes away (quit, travel, restart).
+        /// </summary>
+        // The colony as this session found it, kept only while commands are being recorded.
+        private SaveGame _sessionStart;
+
+        private void WriteCommandLog()
+        {
+            if (Sim == null || !Sim.Commands.Record || Sim.Commands.Log.Count == 0) return;
+            string body = _body != null ? _body.ShortCode : celestialBody.ToString();
+            CommandLog log = CommandLog.From(Sim, body, WorldSeed, Application.version);
+            log.BeginFrom(_sessionStart);
+            log.worldHash = WorldHash().ToString("x16");
+            string path = log.Write(ErrorLog.Directory, CommandLog.FileName(body, WorldSeed, System.DateTime.UtcNow));
+            if (path != null) Debug.Log($"[CommandLog] {log.commands.Count} commands -> {path}");
+        }
+
         private void OnDestroy()
         {
             DestroyCivUnitCopies();
@@ -1130,6 +1254,7 @@ namespace SolarMajesty
             }
             Achievements.Earned -= OnAchievementEarned;
             CloseIdleGap("quit");
+            WriteCommandLog();
             PlaytestTelemetry.RecordQuit(
                 Screen.ToString(),
                 celestialBody,
@@ -1247,9 +1372,9 @@ namespace SolarMajesty
                 else if (SaveSystem.TryRead(SaveSystem.AutosaveSlot, out var auto)
                          && CampaignSlots.LiveSnapshotMatches(auto.campaignStamp))
                     latest = auto;
-                SaveGame save = latest != null && latest.MatchesWorld(celestialBody, BodySeed.Current) ? latest : null;
-                if (save == null && SaveSystem.TryReadWorld(celestialBody, out var destination)
-                                 && destination.MatchesWorld(celestialBody, BodySeed.Current)
+                SaveGame save = latest != null && latest.MatchesWorld(_body, WorldSeed) ? latest : null;
+                if (save == null && SaveSystem.TryReadWorld(_body, out var destination)
+                                 && destination.MatchesWorld(_body, WorldSeed)
                                  && CampaignSlots.LiveSnapshotMatches(destination.campaignStamp))
                 {
                     save = destination;
@@ -1281,6 +1406,9 @@ namespace SolarMajesty
                 }
             }
             _bootSlot = -1;
+            // A recorded session that carries on from a save replays from that save.
+            if (loadStockpile && Sim != null && Sim.Commands.Record)
+                _sessionStart = CaptureSave("session-start");
             if (!restoredSave)
             {
                 if (loadStockpile && latest != null)
@@ -1384,6 +1512,55 @@ namespace SolarMajesty
             ReloadActiveScene();
         }
 
+        /// <summary>
+        /// New game on a world registered with <see cref="CelestialBodyCatalog.Register"/>. False
+        /// when no world has that key.
+        /// </summary>
+        public bool StartNewGameOnWorld(string worldKey, int slot = 1)
+        {
+            StarSystemGenerator.EnsureRegistered(worldKey);
+            if (!CelestialBodyCatalog.TryGetRegistered(worldKey, out CelestialBodyProfile world)) return false;
+            ResearchManager.WipeUnlocks();
+            CampaignProgress.ResetCampaign();
+            CivChoice.Set(CivId.None); // the dialog offers no civ choice yet
+            BeginFreshFiles(slot);
+            SimSpeed.Load();
+            DemoSettings.ClearSave();
+            DemoSettings.MarkTutorialDone(); // the guided start is taught in Sol, not out here
+            ReplayRules.Save();
+            DemoSettings.RequestBootIntoPlay();
+            BodySeed.SetWorld(world, newColony: true);
+            ReloadActiveScene();
+            return true;
+        }
+
+        /// <summary>The world being played, as data.</summary>
+        public CelestialBodyProfile ActiveWorld => _body;
+
+        /// <summary>
+        /// True on a registered or generated world. Such a world is not a step of the Sol
+        /// campaign: winning it unlocks nothing there and offers no next planet, and the Sol
+        /// world whose number it borrows is not "the current planet".
+        /// </summary>
+        public bool OutsideCampaign => _body != null && CelestialBodyCatalog.IsRegisteredKey(_body.Key);
+
+        private static bool _launchSystemRead;
+
+        // -system <seed> [-world <n>] selects a generated world for this run. Read once per
+        // process, so choosing another world later in the session is not undone by a reload.
+        private static void SelectLaunchSystemOnce()
+        {
+            if (_launchSystemRead) return;
+            _launchSystemRead = true;
+            if (DemoBuild.Active) return; // the demo is Earth only
+            if (!StarSystemGenerator.TryFromArgs(System.Environment.GetCommandLineArgs(),
+                    out StarSystem system, out SystemBody body) || body == null)
+                return;
+            StarSystemGenerator.Register(system);
+            BodySeed.SetWorld(body.Profile);
+            Debug.Log($"[StarSystem] {system.Name} ({system.Code}), {system.Star}: playing {body.Name}, {body.Archetype}.");
+        }
+
         /// <summary>Delete the chosen slot only, and stamp this boot as a new campaign.</summary>
         private void BeginFreshFiles(int slot)
         {
@@ -1415,7 +1592,8 @@ namespace SolarMajesty
             var profile = CelestialBodyCatalog.Get(body);
             var outcome = SolarSystemTitlePick.Resolve(
                 body,
-                celestialBody,
+                // Outside Sol no planet is the current one: a click means go there, not carry on here.
+                OutsideCampaign ? (CelestialBodyId)(-1) : celestialBody,
                 DemoSettings.SaveExists,
                 CampaignProgress.IsUnlocked(body),
                 cheatUnlock);
@@ -1572,19 +1750,146 @@ namespace SolarMajesty
         {
         }
 
+        /// <summary>
+        /// Player actions that change the colony. Input and HUD code queue them here; they are
+        /// applied in <see cref="Update"/> just before the simulation steps.
+        /// </summary>
+        public OverseerCommandQueue Commands => Sim != null ? Sim.Commands : _bareCommands;
+        private readonly OverseerCommandQueue _bareCommands = new OverseerCommandQueue(); // before Awake
+
+        void IOverseerCommandExecutor.Execute(in OverseerCommand command)
+        {
+            switch (command.kind)
+            {
+                case OverseerCommandKind.PlaceBuilding:
+                    _buildInput?.ExecutePlace(command.content, command.Cell, command.World);
+                    break;
+                case OverseerCommandKind.PostFlag:
+                    _flagInput?.ExecutePost((FlagType)command.content, command.World, command.amount, command.text);
+                    break;
+                case OverseerCommandKind.CancelFlag:
+                    // The flag may have completed between the click and the drain.
+                    if (Flags != null && Flags.TryGet(command.target, out FlagHandle cancelled))
+                        ApplyCancelFlag(cancelled);
+                    break;
+                case OverseerCommandKind.StepBounty:
+                    if (Flags != null && Flags.TryGet(command.target, out FlagHandle stepped))
+                        _flagInput?.ApplyBountyStep(stepped, command.amount);
+                    break;
+                case OverseerCommandKind.CastOrbital:
+                    ApplyCastOrbital((OrbitalPowerId)command.content, command.World);
+                    break;
+                case OverseerCommandKind.ActivateGuildBenefit:
+                    ApplyGuildBenefit((RobotGuildId)command.content);
+                    break;
+                case OverseerCommandKind.PayFobotYard:
+                    ApplyPayFobotYard();
+                    break;
+                case OverseerCommandKind.ArmWatchtower:
+                    ApplyArmWatchtower(StructureAt(command.World));
+                    break;
+                case OverseerCommandKind.RefabRookie:
+                    ApplyRefabRookie(StructureAt(command.World));
+                    break;
+                case OverseerCommandKind.SetWorkplaceClass:
+                    StructureAt(command.World)?.SetPreferredClass((SpecialistClass)command.content);
+                    break;
+                case OverseerCommandKind.PostAttractFlag:
+                    ApplyAttractFlag(StructureAt(command.World), command.amount);
+                    break;
+                case OverseerCommandKind.FormParty:
+                    if (!TryFormPartyFrom(AgentsById(command.ids)))
+                        FormPartyAtInn();
+                    break;
+                case OverseerCommandKind.DisbandParty:
+                    ApplyDisbandParty(command.target);
+                    break;
+                case OverseerCommandKind.ChangeSpeed:
+                    ApplySpeedChange((SimSpeedChange)command.content, command.target);
+                    break;
+            }
+        }
+
+        private List<SpecialistAgent> AgentsById(int[] ids)
+        {
+            var found = new List<SpecialistAgent>(ids != null ? ids.Length : 0);
+            if (ids == null) return found;
+            for (int i = 0; i < ids.Length; i++)
+            {
+                for (int a = 0; a < _agents.Count; a++)
+                {
+                    if (_agents[a] == null || _agents[a].EntityId != ids[i]) continue;
+                    found.Add(_agents[a]);
+                    break;
+                }
+            }
+            return found;
+        }
+
+        /// <summary>
+        /// The structure a command names by position. Null when it was destroyed before the drain.
+        /// </summary>
+        private ColonyStructure StructureAt(Vector3 world)
+        {
+            const float tolerance = 0.5f;
+            ColonyStructure st = Village != null ? Village.FindNear(world, tolerance) : null;
+            if (st != null) return st;
+            // Not every selectable structure is on the village list.
+            st = SelectedStructure;
+            if (st == null || !st.IsAlive) return null;
+            Vector3 d = st.WorldPosition - world;
+            d.y = 0f;
+            return d.sqrMagnitude <= tolerance * tolerance ? st : null;
+        }
+
+        public void CastOrbital(OrbitalPowerId id, Vector3 at) =>
+            Commands.Enqueue(OverseerCommand.CastOrbital(id, at));
+
+        public void ActivateGuildBenefit(RobotGuildId id) =>
+            Commands.Enqueue(OverseerCommand.ActivateGuildBenefit(id));
+
+        public void PayFobotYard() => Commands.Enqueue(OverseerCommand.PayFobotYard());
+
+        public void ArmWatchtower(ColonyStructure tower)
+        {
+            if (tower != null) Commands.Enqueue(OverseerCommand.ArmWatchtower(tower.WorldPosition));
+        }
+
+        public void RefabRookie(ColonyStructure shop)
+        {
+            if (shop != null) Commands.Enqueue(OverseerCommand.RefabRookie(shop.WorldPosition));
+        }
+
+        // Immediate forms, kept for callers that need the answer in the same frame (autoplay, QA).
+        // They do the work at once and are not written to the command log; player input uses the
+        // queued forms above.
+        public bool TryCastOrbital(OrbitalPowerId id, Vector3 at) => ApplyCastOrbital(id, at);
+
+        public bool TryActivateGuildBenefit(RobotGuildId id) => ApplyGuildBenefit(id);
+
+        public bool TryArmWatchtower(ColonyStructure tower) => ApplyArmWatchtower(tower);
+
+        public bool TryRefabRookie(ColonyStructure shop) => ApplyRefabRookie(shop);
+
         public void CancelFlag(FlagHandle handle)
+        {
+            if (handle == null || Flags == null) return;
+            if (handle.RuntimeId is int id)
+                Commands.Enqueue(OverseerCommand.CancelFlag(id));
+            else
+                ApplyCancelFlag(handle);
+        }
+
+        private void ApplyCancelFlag(FlagHandle handle)
         {
             if (handle == null || Flags == null) return;
             if (_flagInput != null && ReferenceEquals(_flagInput.SelectedPosted, handle))
                 _flagInput.ClearPostedSelection();
-            int refund = handle.EscrowMetals;
+            // Read before the sim takes the flag down: the telemetry row wants its last bounty.
             PlaytestTelemetry.RecordFlagCancelled(
-                handle.Data != null ? handle.Data.flagType.ToString() : "", handle.CurrentBounty, refund);
-            Economy?.RefundBountyEscrow(refund);
-            Flags.Cancel(handle);
+                handle.Data != null ? handle.Data.flagType.ToString() : "", handle.CurrentBounty, handle.EscrowMetals);
+            int refund = Sim.CancelFlag(handle);
             Stats.FlagsCancelled++;
-            if (Economy != null)
-                Economy.MatchReserved(FlagBountySync.Sum(Flags.Flags));
             _overseerHud?.Notify(refund > 0 ? Loc.F("Flag cancelled — {0} EU returned.", refund) : Loc.S("Flag cancelled."), 2.4f);
             Debug.Log("[Flags] Cancelled — metals refunded.");
         }
@@ -1602,14 +1907,14 @@ namespace SolarMajesty
             BroadcastRefusalChips(handle);
 
             EnsureNarrative();
-            bool wheels = JexAdvisor.TrainingWheels(celestialBody);
+            bool wheels = JexAdvisor.TrainingWheels(StoryBody);
 
             if (TryJex(JexBeat.FirstFlag))
             {
                 // first-flag lesson; decree copy waits for the next post
             }
             else if (wheels &&
-                     NarrativeBeatTracker.TryResolvePosted(handle, celestialBody, CurrentNarrativeHint(), out var decree) &&
+                     NarrativeBeatTracker.TryResolvePosted(handle, StoryBody, CurrentNarrativeHint(), out var decree) &&
                      _narrative.TryTakePostToast(decree.Id, out var toast))
             {
                 LogOverseer(toast.LineText, 6.5f);
@@ -1658,7 +1963,7 @@ namespace SolarMajesty
             }
 
             EnsureNarrative();
-            if (!NarrativeBeatTracker.TryResolvePosted(handle, celestialBody, CurrentNarrativeHint(), out var decree))
+            if (!NarrativeBeatTracker.TryResolvePosted(handle, StoryBody, CurrentNarrativeHint(), out var decree))
                 return;
             _narrative.NoteClaimed(decree.Id);
             if (_narrative.TryTakeClaimToast(decree.Id, out var toast))
@@ -1670,7 +1975,7 @@ namespace SolarMajesty
         public void NotifyFlagCompleted(FlagHandle handle)
         {
             EnsureNarrative();
-            if (!NarrativeBeatTracker.TryResolvePosted(handle, celestialBody, CurrentNarrativeHint(), out var decree))
+            if (!NarrativeBeatTracker.TryResolvePosted(handle, StoryBody, CurrentNarrativeHint(), out var decree))
             {
                 SyncNarrativeCivic();
                 return;
@@ -1764,7 +2069,7 @@ namespace SolarMajesty
             if (StillCaptureHold.Active) return;
             EnsureNarrative();
             bool charter = Research != null && Research.IsUnlocked(TechId.GuildCharter);
-            _narrative.SyncCivic(celestialBody, CurrentNarrativeHint(), charter, _launchCraftStaged);
+            _narrative.SyncCivic(StoryBody, CurrentNarrativeHint(), charter, _launchCraftStaged);
         }
 
         private void BeginNarrativeSession()
@@ -1773,7 +2078,7 @@ namespace SolarMajesty
             if (StillCaptureHold.Active) return;
             SyncNarrativeCivic();
 
-            string arrivalKey = CampaignCutsceneCatalog.ArrivalKey(celestialBody);
+            string arrivalKey = CampaignCutsceneCatalog.ArrivalKey(StoryBody);
             bool hop = !string.IsNullOrEmpty(_consumedTravelLog);
             bool freshDrop = !_continuedColony;
             if (!string.IsNullOrEmpty(arrivalKey) &&
@@ -1783,17 +2088,17 @@ namespace SolarMajesty
                 _narrative.EnqueueCut(arrivalKey);
             }
 
-            string travelKey = AdvisorToastCatalog.TravelKeyForArrival(celestialBody);
+            string travelKey = AdvisorToastCatalog.TravelKeyForArrival(StoryBody);
             bool announce = hop || freshDrop;
             // Continue/Load rebuilds the narrative tracker, so a first-run key would
             // speak again. The loaded campus is the source of truth, not that fresh tracker.
             var loaded = CurrentNarrativeHint();
-            if (announce && celestialBody == CelestialBodyId.Luna && TryJex(JexBeat.Drop))
+            if (announce && StoryBody == CelestialBodyId.Luna && TryJex(JexBeat.Drop))
             {
                 // Luna training-wheels drop. W2 arrival copy stays in the catalog.
             }
             else if (announce &&
-                     JexAdvisor.TrainingWheels(celestialBody) &&
+                     JexAdvisor.TrainingWheels(StoryBody) &&
                      AdvisorArrival.ShouldSpeak(travelKey, loaded.HasCommons) &&
                      _narrative.TryTakeTravelToast(travelKey, out var toast))
             {
@@ -2550,6 +2855,8 @@ namespace SolarMajesty
             if (!IsBuildingUnlocked(data.category))
                 return Loc.S("That building needs research first.");
 
+            if (FootprintOverLava(cell, data.footprintWidth, data.footprintHeight))
+                return Loc.S("Can't build on lava.");
             if (FootprintOverWater(cell, data.footprintWidth, data.footprintHeight))
                 return Loc.S("Can't build on water.");
 
@@ -2577,6 +2884,23 @@ namespace SolarMajesty
             {
                 var p = corner + new Vector3(w * ix * 0.5f, 0f, h * iz * 0.5f);
                 if (_world.IsOverWater(p, 0.2f)) return true;
+            }
+            // The colony's own plot search asks only this, and lava is no better to build on.
+            return FootprintOverLava(origin, width, height);
+        }
+
+        /// <summary>True when lava runs under the footprint. Sampled every two metres: a channel is narrow.</summary>
+        private bool FootprintOverLava(Vector2Int origin, int width, int height)
+        {
+            if (_world == null || grid == null || !_world.HasLava) return false;
+            float cs = grid.CellSize;
+            Vector3 corner = grid.CellToWorld(origin) - new Vector3(cs * 0.5f, 0f, cs * 0.5f);
+            float w = width * cs, h = height * cs;
+            int nx = Mathf.Max(2, Mathf.CeilToInt(w / 2f)), nz = Mathf.Max(2, Mathf.CeilToInt(h / 2f));
+            for (int ix = 0; ix <= nx; ix++)
+            for (int iz = 0; iz <= nz; iz++)
+            {
+                if (_world.IsOverLava(corner + new Vector3(w * ix / nx, 0f, h * iz / nz), 0.8f)) return true;
             }
             return false;
         }
@@ -2701,11 +3025,20 @@ namespace SolarMajesty
             if (Placer != null) Stats.NoteModules(Placer.Pieces.Count);
             if (Settlement != null) Stats.NotePopulation(Settlement.Drones);
 
+            // Robots and fauna stand on their simulated positions while commands and steps run.
+            BeginSimPoses();
+
+            // Commands land on a step boundary, and still apply while the game speed is on hold.
+            Commands.Drain(_sim.TotalSteps, this);
+
             // Time.deltaTime is already scaled by SimSpeed, so a fixed-step loop gives the pure
             // systems identical results at any frame rate or game speed.
             int steps = _sim.Advance(Time.deltaTime);
             for (int s = 0; s < steps; s++)
                 TickSimulation(_sim.StepSeconds);
+
+            // Then they are drawn part-way through their last step, so 20 Hz travel reads smooth.
+            PresentSimPoses(_sim.Alpha);
 
             RefreshSustainRates();
             TickCourierPad();
@@ -2738,42 +3071,86 @@ namespace SolarMajesty
         /// One fixed simulation step. Everything in here must be safe to run several times in a
         /// single frame (catch-up) and zero times in a frame (paused or a very fast frame).
         /// </summary>
-        private void TickSimulation(float dt)
+        private void TickSimulation(float dt) => Sim.Step(dt, this);
+
+        /// <summary>True when this loop steps <paramref name="agent"/>. A robot it does not know (a showcase stand-in) runs itself.</summary>
+        public bool Steps(SpecialistAgent agent) => DrivesAgentSim && _agents.Contains(agent);
+
+        private void BeginSimPoses()
         {
-            if (Settlement != null)
+            if (!DrivesAgentSim) return;
+            for (int i = 0; i < _agents.Count; i++)
             {
-                Settlement.Tick(dt);
+                if (_agents[i] != null) _agents[i].SimBegin();
             }
-            Village?.Tick(dt);
-            TickResearch(dt);
-            GuildBenefits?.Tick(dt);
+            for (int i = 0; i < _stalkers.Count; i++)
+            {
+                if (_stalkers[i] != null) _stalkers[i].SimBegin();
+            }
+        }
+
+        private void PresentSimPoses(float alpha)
+        {
+            if (!DrivesAgentSim) return;
+            for (int i = 0; i < _agents.Count; i++)
+            {
+                if (_agents[i] != null) _agents[i].SimPresent(alpha);
+            }
+            for (int i = 0; i < _stalkers.Count; i++)
+            {
+                if (_stalkers[i] != null) _stalkers[i].SimPresent(alpha);
+            }
+        }
+
+        // IColonySimHost: the scene's share of a step, called by ColonySim.Step in this order.
+
+        void IColonySimHost.TickVillage(float dt) => Village?.Tick(dt);
+
+        void IColonySimHost.ResearchInputs(out int labs, out int workers, out float rateMultiplier, out float extraRate)
+        {
+            CountLabs(out labs, out workers);
+            rateMultiplier = _body != null ? _body.ResearchRateMultiplier : 1f;
+            extraRate = HasAliveCategory(BuildingCategory.DeepArchive) ? 0.55f : 0f;
+        }
+
+        void IColonySimHost.AfterResearch() => SyncLaunchGate();
+
+        void IColonySimHost.TickWorld(float dt)
+        {
             TickEmptyRosterFail(dt);
             TickFlagInterest(dt);
             TickCampusEcology(dt);
             TickKingdomThreat(dt);
-            _orbital?.Tick(dt);
-            TickCampusBoard(dt);
-
-            _constructionTick += dt;
-            if (_constructionTick >= 0.25f)
+            // Robots, then fauna, each in spawn order, so the rolls they draw come in the same
+            // order every run. A step may spawn or remove a body, so the counts are read each pass.
+            for (int i = 0; i < _agents.Count; i++)
             {
-                ProcessCompletedConstruction();
-
-                var living = new List<SpecialistData>(_agents.Count);
-                for (int i = 0; i < _agents.Count; i++)
-                {
-                    if (_agents[i] != null && _agents[i].Data != null)
-                        living.Add(_agents[i].Data);
-                }
-                if (Economy != null)
-                {
-                    RefreshCaravanValue();
-                    Economy.Tick(_constructionTick, living);
-                }
-                TickAwaitingHires();
-                _constructionTick = 0f;
+                if (_agents[i] != null) _agents[i].SimTick(dt);
+            }
+            for (int i = 0; i < _stalkers.Count; i++)
+            {
+                if (_stalkers[i] != null) _stalkers[i].SimTick(dt);
             }
         }
+
+        void IColonySimHost.TickBoard(float dt) => TickCampusBoard(dt);
+
+        void IColonySimHost.OnConstructionCompleted(List<ConstructionOrder> completed) =>
+            ProcessCompletedConstruction(completed);
+
+        IReadOnlyList<SpecialistData> IColonySimHost.PrepareEconomyBeat()
+        {
+            var living = new List<SpecialistData>(_agents.Count);
+            for (int i = 0; i < _agents.Count; i++)
+            {
+                if (_agents[i] != null && _agents[i].Data != null)
+                    living.Add(_agents[i].Data);
+            }
+            RefreshCaravanValue();
+            return living;
+        }
+
+        void IColonySimHost.AfterEconomyBeat() => TickAwaitingHires();
 
         /// <summary>
         /// Space holds the world. Comma / period step the speed down and up.
@@ -2786,18 +3163,34 @@ namespace SolarMajesty
             if (InputBindings.TextEntryActive) return; // typing flag orders
 
             if (InputBindings.Down(GameAction.TogglePause))
-                SimSpeed.TogglePause();
+                ChangeSpeed(SimSpeedChange.TogglePause);
             else if (InputBindings.Down(GameAction.SpeedUp))
-                SimSpeed.Faster();
+                ChangeSpeed(SimSpeedChange.Faster);
             else if (InputBindings.Down(GameAction.SpeedDown))
-                SimSpeed.Slower();
-            else
-                return;
+                ChangeSpeed(SimSpeedChange.Slower);
+        }
 
+        /// <summary>A speed change from any control (keys or the HUD).</summary>
+        public void ChangeSpeed(SimSpeedChange change, int index = 0) =>
+            Commands.Enqueue(OverseerCommand.ChangeSpeed(change, index));
+
+        private void ApplySpeedChange(SimSpeedChange change, int index)
+        {
+            switch (change)
+            {
+                case SimSpeedChange.Faster: SimSpeed.Faster(); break;
+                case SimSpeedChange.Slower: SimSpeed.Slower(); break;
+                case SimSpeedChange.TogglePause: SimSpeed.TogglePause(); break;
+                default: SimSpeed.Set(index); break;
+            }
             OnSpeedChanged();
         }
 
-        /// <summary>Apply a speed change from any control (keys or the HUD) and note it once.</summary>
+        /// <summary>
+        /// Push the chosen speed to the clock and note it once. Public for the callers that set
+        /// <see cref="SimSpeed"/> themselves (gamepad, autoplay); keys and the HUD go through
+        /// <see cref="ChangeSpeed"/>.
+        /// </summary>
         public void OnSpeedChanged()
         {
             ApplySimSpeed();
@@ -2971,7 +3364,7 @@ namespace SolarMajesty
             TerrainBake bake = null;
             try
             {
-                bake = TerrainDataBake.Generate(worldW, worldH, BodySeed.Current, _body);
+                bake = TerrainDataBake.Generate(worldW, worldH, WorldSeed, _body);
                 mesh = TerrainMeshBuilder.Build(bake);
             }
             catch (System.Exception e)
@@ -3007,15 +3400,33 @@ namespace SolarMajesty
 
         private void BuildPureSystems()
         {
-            Resources = new ResourceManager();
+            // The tunings are global, so they are in place before the sim builds its economy.
+            SpecialistBrainTuning.Active = brainTuning ??= new SpecialistBrainTuning();
+            MajestyEconomy.ApplyTuning(economyTuning ??= new EconomyTuning());
+
+            // The sim owns the pure state; the properties below are this scene's view of it.
+            Sim = new ColonySim(BodySeed.Current, economyTuning, orbitalTuning ??= new OrbitalTuning());
+            _sim = Sim.Clock;
+            _simRng = Sim.Rng;
+            _entityIds = Sim.EntityIds;
+            _orbital = Sim.Orbital;
+            Sim.Commands.Record = CommandLog.Requested(System.Environment.GetCommandLineArgs());
+            Sim.BodyKey = _body != null ? _body.Key : CelestialBodyCatalog.KeyOf(celestialBody);
+            Sim.Rules = RunRules.Current();
+            Sim.HasGuildHall = id => FindGuildHall(id) != null;
+            Sim.UplinkDistance = UplinkDistance;
+            DrivesAgentSim = true;
+
+            Resources = Sim.Resources;
             if (seedStartingResources)
                 ApplyStarterStockpile();
             if (DemoSettings.BootStraightIntoPlay && DemoSettings.SaveExists)
                 DemoSettings.TryLoadStockpile(Resources);
 
-            Flags = new FlagManager();
+            Flags = Sim.Flags;
             Flags.FlagCompleted += OnFlagWorkCompleted;
-            Placer = new BuildingPlacer(Resources) { Civ = _civ };
+            Placer = Sim.Placer;
+            Placer.Civ = _civ;
             if (grid != null)
                 Placer.BindGrid(grid.CellSize, grid.Origin);
             Placer.HasCommons = () =>
@@ -3028,29 +3439,28 @@ namespace SolarMajesty
                 Placer.ExtraPlacementRule = (cell, data) => ExtraPlacementReason(cell, data) == null;
             }
 
-            SpecialistBrainTuning.Active = brainTuning ??= new SpecialistBrainTuning();
-            MajestyEconomy.ApplyTuning(economyTuning ??= new EconomyTuning());
             Brain = new SpecialistBrain { Tuning = brainTuning };
             _kingdomThreat = new KingdomThreatDirector(kingdomThreat ??= new KingdomThreatTuning());
-            _orbital = new OrbitalDirector(orbitalTuning ??= new OrbitalTuning());
             _kingdomSpawns.Clear();
             _kingdomAnnounced.Clear();
             _heroDeaths = 0;
             ApplyReplayToBrain();
             // Mines are the trade posts now; no supply ships land with cargo.
-            Economy = new SimpleEconomy(Resources, economyTuning) { ResupplyEnabled = false, Civ = _civ };
+            Economy = Sim.Economy;
+            Economy.ResupplyEnabled = false;
+            Economy.Civ = _civ;
             float resupply = economyTuning.resupplyBaseSeconds * (_body != null ? Mathf.Max(0.4f, _body.ResupplyIntervalScale) : 1f);
             int fee = _body != null ? Mathf.Max(0, _body.ResupplyDockFee) : 0;
             Economy.ConfigureResupply(resupply, fee);
-            Settlement = new Settlement(Resources);
+            Settlement = Sim.Settlement;
             if (_body != null)
                 Settlement.SetBodyYield(_body.MineYieldScale);
             // Rebind after Settlement exists (constructor order).
             Placer.HasCommons = () =>
                 (Settlement != null && Settlement.HasCommons) || Placer.HasCommonsModule;
-            Research = new ResearchManager(Resources);
+            Research = Sim.Research;
             Research.TechUnlocked += OnTechUnlocked;
-            GuildBenefits = new GuildBenefitDirector();
+            GuildBenefits = Sim.GuildBenefits;
             Economy.UpkeepApplied += OnUpkeepTithe;
             // Majesty gold loop: trade and mine gold sit in tills until a tax collector walks it home.
             Economy.TillSink = PayTradeGold;
@@ -3062,7 +3472,7 @@ namespace SolarMajesty
         private void ApplyStarterStockpile()
         {
             var body = _body ?? CelestialBodyCatalog.Get(celestialBody);
-            float scale = Mathf.Clamp(ReplayRules.StartStockpileScale, 0.35f, 1f);
+            float scale = Mathf.Clamp(Rules.StartStockpileScale, 0.35f, 1f);
             // CRED is the only currency; the retired ICE / REG / PWR stocks stay at zero.
             Resources.Set(ResourceId.Regolith, 0);
             Resources.Set(ResourceId.WaterIce, 0);
@@ -3131,10 +3541,10 @@ namespace SolarMajesty
                 LogOverseer(Loc.S("Aegis Spire. Grid draw and rim pressure drop. Place the 6×6 Spire."));
             else if (id == TechId.DeepArchive)
                 LogOverseer(Loc.S("Deep Archive. Labs remember every sample. Place the 6×6 Archive."));
-            if (Research != null && Research.HasLaunchUnlockFor(celestialBody) &&
+            if (Research != null && Research.HasLaunchUnlockFor(_body) &&
                 Settlement != null && !Settlement.HasPad)
             {
-                string craft = Research.LaunchTechLabel(celestialBody);
+                string craft = Research.LaunchTechLabel(_body);
                 LogOverseer(Loc.F("{0} researched. Place a Landing Pad to stage the craft.", craft));
             }
         }
@@ -3184,10 +3594,10 @@ namespace SolarMajesty
             {
                 float resupply = 90f * (_body != null ? Mathf.Max(0.4f, _body.ResupplyIntervalScale) : 1f);
                 resupply *= Mathf.Max(0.4f, _tech.ResupplyIntervalScale);
-                resupply *= Mathf.Max(0.4f, ReplayRules.ResupplyIntervalScale);
+                resupply *= Mathf.Max(0.4f, Rules.ResupplyIntervalScale);
                 int fee = _body != null ? Mathf.Max(0, _body.ResupplyDockFee) : 0;
                 fee = Mathf.Max(0, fee - _tech.ResupplyFeeDiscount);
-                fee += Mathf.Max(0, ReplayRules.ExtraDockFee);
+                fee += Mathf.Max(0, Rules.ExtraDockFee);
                 Economy.SetResupplyRules(resupply, fee);
             }
         }
@@ -3195,7 +3605,7 @@ namespace SolarMajesty
         private void SyncLaunchGate()
         {
             if (_mission == null || Research == null) return;
-            bool tech = Research.HasLaunchUnlockFor(celestialBody);
+            bool tech = Research.HasLaunchUnlockFor(_body);
             bool pad = Settlement != null && Settlement.HasPad;
             if (!tech || !pad)
                 return;
@@ -3212,10 +3622,10 @@ namespace SolarMajesty
 
             if (!wasReady)
             {
-                string craft = Research.LaunchTechLabel(celestialBody);
+                string craft = Research.LaunchTechLabel(_body);
                 LogOverseer(Loc.F("{0} staged on the Landing Pad. Launch gate is open.", craft));
                 EnsureNarrative();
-                string completeKey = AdvisorToastCatalog.CompleteKeyForCraft(celestialBody);
+                string completeKey = AdvisorToastCatalog.CompleteKeyForCraft(StoryBody);
                 if (!string.IsNullOrEmpty(completeKey) &&
                     _narrative.TryTakeCompleteToast(completeKey, out var stagedToast))
                 {
@@ -3223,16 +3633,6 @@ namespace SolarMajesty
                 }
                 SyncNarrativeCivic();
             }
-        }
-
-        private void TickResearch(float dt)
-        {
-            if (Research == null) return;
-            CountLabs(out int labs, out int workers);
-            float mult = _body != null ? _body.ResearchRateMultiplier : 1f;
-            float archive = HasAliveCategory(BuildingCategory.DeepArchive) ? 0.55f : 0f;
-            Research.Tick(dt, labs, workers, mult, archive);
-            SyncLaunchGate();
         }
 
         private void EnsureContent()
@@ -3511,7 +3911,7 @@ namespace SolarMajesty
             mainCamera.nearClipPlane = 0.3f;
             // Deep horizon floor lives near y=-80; far clip must reach it at max ortho.
             mainCamera.farClipPlane = 2000f;
-            if (_body != null && _body.Id == CelestialBodyId.Mars)
+            if (_body != null && _body.Authored(WorldAspect.Sky) == CelestialBodyId.Mars)
             {
                 // Dream-loop: salmon haze clear — Skybox was reading as a hard black cut.
                 mainCamera.clearFlags = CameraClearFlags.SolidColor;
@@ -3683,14 +4083,11 @@ namespace SolarMajesty
             _ => new Color(0.35f, 0.85f, 1f)
         };
 
-        private void ProcessCompletedConstruction()
+        private void ProcessCompletedConstruction(List<ConstructionOrder> completed)
         {
-            if (Placer == null) return;
-            _completedBuilds.Clear();
-            Placer.TickConstruction(_constructionTick, _completedBuilds);
-            for (int i = 0; i < _completedBuilds.Count; i++)
+            for (int i = 0; i < completed.Count; i++)
             {
-                var order = _completedBuilds[i];
+                var order = completed[i];
                 if (order?.Data == null) continue;
                 if (!order.IsRefab) DemoAudio.PlayBuildComplete(order.WorldPosition);
                 if (!order.IsRefab) Stats.ModulesBuilt++;
@@ -3709,7 +4106,7 @@ namespace SolarMajesty
                 if (st != null && st.Category == order.Data.category)
                     TryFabricateRobot(st, chargeHire: true);
             }
-            if (_completedBuilds.Count > 0)
+            if (completed.Count > 0)
                 SyncNarrativeCivic();
         }
 
@@ -3973,6 +4370,7 @@ namespace SolarMajesty
             var agent = root.GetComponent<SpecialistAgent>();
             if (agent == null) agent = root.AddComponent<SpecialistAgent>();
             agent.Initialize(data, Flags, Brain, Economy, tint, Placer, _campusNav, _world);
+            agent.EntityId = _entityIds.Next();
             return agent;
         }
 
@@ -4283,9 +4681,10 @@ namespace SolarMajesty
 
         /// <summary>
         /// Store screenshots: one robot of every class, standing in a loose ring around the
-        /// Commons, as a colony mid-game would have. Not reachable from play.
+        /// Commons, as a colony mid-game would have. Not reachable from play. With
+        /// <paramref name="joinColony"/> they join the roster and are stepped with it (tests).
         /// </summary>
-        public int SpawnShowcaseCrew()
+        public int SpawnShowcaseCrew(bool joinColony = false)
         {
             int spawned = 0;
             var classes = (SpecialistClass[])System.Enum.GetValues(typeof(SpecialistClass));
@@ -4298,7 +4697,12 @@ namespace SolarMajesty
                 float r = 7f + (i % 4) * 3.5f;
                 Vector3 pos = ColonyLayout.CampusOrigin + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * r;
                 if (grid != null) pos = grid.SnapToCellCenter(pos);
-                if (SpawnOne(data, pos, TintForClass(classes[i])) != null) spawned++;
+                SpecialistAgent agent = SpawnOne(data, pos, TintForClass(classes[i]));
+                if (agent == null) continue;
+                spawned++;
+                if (!joinColony) continue;
+                _agents.Add(agent);
+                agent.BindNavMesh(_campusNav);
             }
             return spawned;
         }
@@ -4351,7 +4755,7 @@ namespace SolarMajesty
             float expand = _body != null ? _body.ExpansionThreat : 0.018f;
             ambient += expand * Mathf.Min(14, pieces);
             ambient *= Mathf.Clamp(_tech.AmbientThreatScale, 0.35f, 1.2f);
-            ambient *= Mathf.Clamp(ReplayRules.AmbientThreatMul, 0.7f, 1.8f);
+            ambient *= Mathf.Clamp(Rules.AmbientThreatMul, 0.7f, 1.8f);
             int uncleared = _world != null ? _world.UnclearedLairCount : 1;
             bool densQuiet = _world != null && _world.Lairs.Count > 0 && uncleared <= 0;
             if (densQuiet)
@@ -4364,7 +4768,7 @@ namespace SolarMajesty
             if (densQuiet)
             {
                 RetreatCampusFauna();
-                _ecologyCooldown = 18f * ReplayRules.FaunaSpawnIntervalScale;
+                _ecologyCooldown = 18f * Rules.FaunaSpawnIntervalScale;
                 return;
             }
 
@@ -4382,7 +4786,8 @@ namespace SolarMajesty
             if (DemoSettings.FirstHourDemo || InFaunaGrace) return;
             _kingdomThreat.SetTuning(kingdomThreat);
 
-            _kingdomThreat.Tick(dt, KingdomValue, _heroDeaths, KingdomAlive, _kingdomRequests);
+            _kingdomThreat.Tick(dt, KingdomValue, _heroDeaths, KingdomAlive, _kingdomRequests,
+                _simRngRange ??= _simRng.Range);
             for (int r = 0; r < _kingdomRequests.Count; r++)
             {
                 var req = _kingdomRequests[r];
@@ -4470,7 +4875,7 @@ namespace SolarMajesty
             at = ColonyLayout.CampusOrigin;
             if (site == KingdomSpawnSite.Scrapyard)
             {
-                Vector2 j = Random.insideUnitCircle * 2.2f;
+                Vector2 j = _simRng.InsideUnitCircle() * 2.2f;
                 at = ScrapyardPosition() + new Vector3(j.x, 0f, j.y);
                 return true;
             }
@@ -4488,7 +4893,7 @@ namespace SolarMajesty
             }
             if (alive == 0) return false;
 
-            Vector2 dir = Random.insideUnitCircle.normalized;
+            Vector2 dir = _simRng.InsideUnitCircle().normalized;
             if (dir.sqrMagnitude < 0.01f) dir = Vector2.up;
             if (site == KingdomSpawnSite.ColonyEdge)
             {
@@ -4497,7 +4902,7 @@ namespace SolarMajesty
                 return true;
             }
 
-            int pick = Random.Range(0, alive);
+            int pick = _simRng.Next(0, alive);
             for (int i = 0; i < list.Count; i++)
             {
                 var s = list[i];
@@ -4534,7 +4939,7 @@ namespace SolarMajesty
         /// charged unless there is something to hit. Majesty 2: the ruler pays per cast, more the
         /// farther the target is from a casting building.
         /// </summary>
-        public bool TryCastOrbital(OrbitalPowerId id, Vector3 at)
+        private bool ApplyCastOrbital(OrbitalPowerId id, Vector3 at)
         {
             if (_orbital == null || Resources == null) return false;
             if (!_orbital.Tuning.TryGet(id, out var def)) return false;
@@ -4823,21 +5228,21 @@ namespace SolarMajesty
             int hoppers = CountFauna(FaunaKind.Hopper);
             int uncleared = _world != null ? _world.UnclearedLairCount : 0;
             int cap = _body != null ? Mathf.Max(2, _body.CampusFaunaCap) : 4;
-            cap = Mathf.Max(2, Mathf.RoundToInt(cap * ReplayRules.FaunaCapScale));
+            cap = Mathf.Max(2, Mathf.RoundToInt(cap * Rules.FaunaCapScale));
             if (Settlement.HasOutpost) cap += 2;
             cap += uncleared;
             if (mites + leeches + ticks + wisps + creepers + hoppers >= cap)
             {
-                _ecologyCooldown = 12f * ReplayRules.FaunaSpawnIntervalScale;
+                _ecologyCooldown = 12f * Rules.FaunaSpawnIntervalScale;
                 return;
             }
 
-            float miteW = (_body != null ? _body.MiteSpawnWeight : 1f) * ReplayRules.FaunaWeightMul;
-            float leechW = (_body != null ? _body.LeechSpawnWeight : 1f) * ReplayRules.FaunaWeightMul;
-            float tickW = (_body != null ? _body.TickSpawnWeight : 0f) * ReplayRules.FaunaWeightMul;
-            float wispW = (_body != null ? _body.WispSpawnWeight : 0f) * ReplayRules.FaunaWeightMul;
-            float creeperW = (_body != null ? _body.CreeperSpawnWeight : 0f) * ReplayRules.FaunaWeightMul;
-            float hopperW = (_body != null ? _body.HopperSpawnWeight : 0f) * ReplayRules.FaunaWeightMul;
+            float miteW = (_body != null ? _body.MiteSpawnWeight : 1f) * Rules.FaunaWeightMul;
+            float leechW = (_body != null ? _body.LeechSpawnWeight : 1f) * Rules.FaunaWeightMul;
+            float tickW = (_body != null ? _body.TickSpawnWeight : 0f) * Rules.FaunaWeightMul;
+            float wispW = (_body != null ? _body.WispSpawnWeight : 0f) * Rules.FaunaWeightMul;
+            float creeperW = (_body != null ? _body.CreeperSpawnWeight : 0f) * Rules.FaunaWeightMul;
+            float hopperW = (_body != null ? _body.HopperSpawnWeight : 0f) * Rules.FaunaWeightMul;
             int kindCap = Mathf.Min(3, 1 + uncleared / 3);
             int miteCap = miteW > 0.05f ? kindCap : 0;
             int leechCap = leechW > 0.05f ? kindCap : 0;
@@ -4873,7 +5278,7 @@ namespace SolarMajesty
             var mine = Village != null
                 ? Village.NearestByCategory(campus, 80f, BuildingCategory.Mine, BuildingCategory.Mining)
                 : null;
-            string tickLine = _body != null && _body.Id == CelestialBodyId.Belt
+            string tickLine = _body != null && _body.Authored(WorldAspect.Fauna) == CelestialBodyId.Belt
                 ? Loc.S("Rock ticks on the ore — post Defend Area.")
                 : Loc.S("Dust ticks on the ore — post Defend Area.");
             if (mine != null && TrySpawnCampusKind(
@@ -4909,7 +5314,7 @@ namespace SolarMajesty
                     FaunaKind.Leech, leeches, leechCap, pwr.WorldPosition, campus, leechLine))
                 return;
 
-            _ecologyCooldown = 8f * ReplayRules.FaunaSpawnIntervalScale;
+            _ecologyCooldown = 8f * Rules.FaunaSpawnIntervalScale;
         }
 
         private bool TrySpawnCampusKind(
@@ -4926,14 +5331,14 @@ namespace SolarMajesty
                 if (!campusPlaced)
                     GlanceAt(home, force: true);
             }
-            _ecologyCooldown = 10f * ReplayRules.FaunaSpawnIntervalScale;
+            _ecologyCooldown = 10f * Rules.FaunaSpawnIntervalScale;
             return true;
         }
 
         private string CreeperFirstLog()
         {
             if (_body == null) return Loc.S("Soil creepers on the farm — post Defend Area.");
-            switch (_body.Id)
+            switch (_body.Authored(WorldAspect.Fauna))
             {
                 case CelestialBodyId.Mars: return Loc.S("Dust creepers on the farm — post Defend Area.");
                 case CelestialBodyId.Europa: return Loc.S("Ice creepers on the greenhouse — post Defend Area.");
@@ -4944,7 +5349,7 @@ namespace SolarMajesty
         private string HopperFirstLog()
         {
             if (_body == null) return Loc.S("Ash hoppers on the charging stations — post Clear Threat.");
-            switch (_body.Id)
+            switch (_body.Authored(WorldAspect.Fauna))
             {
                 case CelestialBodyId.Mars: return Loc.S("Dust hoppers at the Commons — post Clear Threat.");
                 case CelestialBodyId.Belt: return Loc.S("Shard hoppers on the Commons — post Clear Threat.");
@@ -4968,18 +5373,18 @@ namespace SolarMajesty
 
         private Vector3 CampusFaunaOrigin()
         {
-            if (Settlement != null && Settlement.HasOutpost && Random.value > 0.42f)
+            if (Settlement != null && Settlement.HasOutpost && _simRng.Value() > 0.42f)
                 return ColonyLayout.CampusBOrigin;
             return ColonyLayout.CampusOrigin;
         }
 
-        private static Vector3 FaunaSpawnNear(Vector3 target, Vector3 campus)
+        private Vector3 FaunaSpawnNear(Vector3 target, Vector3 campus)
         {
             Vector3 away = target - campus;
             away.y = 0f;
             if (away.sqrMagnitude < 0.25f) away = Vector3.forward;
             away.Normalize();
-            Vector2 jitter = Random.insideUnitCircle * 2.5f;
+            Vector2 jitter = _simRng.InsideUnitCircle() * 2.5f;
             return target + away * 9f + new Vector3(jitter.x, 0f, jitter.y);
         }
 
@@ -5083,9 +5488,10 @@ namespace SolarMajesty
         {
             _faunaRetreated = false;
             _radWarned = false;
+            _lavaWarned = false;
             _world = GetComponent<PlanetaryWorldGen>();
             if (_world == null) _world = gameObject.AddComponent<PlanetaryWorldGen>();
-            _world.Generate(this, grid, BodySeed.Current, _body);
+            _world.Generate(this, grid, WorldSeed, _body);
         }
 
         /// <summary>
@@ -5194,7 +5600,7 @@ namespace SolarMajesty
 
             float r = Mathf.Max(10f, radius);
             int spawned = 0;
-            float phase = Random.Range(0f, Mathf.PI * 2f);
+            float phase = _simRng.Range(0f, Mathf.PI * 2f);
 
             for (int i = 0; i < count; i++)
             {
@@ -5282,7 +5688,7 @@ namespace SolarMajesty
                 LogOverseer(flushed);
         }
 
-        public bool TryArmWatchtower(ColonyStructure tower)
+        private bool ApplyArmWatchtower(ColonyStructure tower)
         {
             if (tower == null || !tower.IsWatchtower || !tower.IsAlive)
             {
@@ -5324,7 +5730,7 @@ namespace SolarMajesty
         /// Y / inspect pay. Requires a living Fobot Yard (Inn or dedicated yard). Credits only.
         /// Stands downed robots and resurrects yard wrecks as the same ego.
         /// </summary>
-        public void PayFobotYard()
+        private void ApplyPayFobotYard()
         {
             if (!HasDownedRobot && !HasScrapCorpse)
             {
@@ -5399,10 +5805,10 @@ namespace SolarMajesty
 
         private void ClearCurrentWorldForRetry()
         {
-            SaveSystem.DeleteWorld(celestialBody);
+            SaveSystem.DeleteWorld(_body);
             SaveSystem.Delete(SaveSystem.AutosaveSlot);
-            DemoSettings.WriteCampus(celestialBody, "");
-            DemoSettings.WriteRoster(celestialBody, "");
+            DemoSettings.WriteCampus(_body, "");
+            DemoSettings.WriteRoster(_body, "");
             // A retry starts a funded new colony, not the previous losing stockpile.
             DemoSettings.SaveExists = false;
             GamePrefs.SetInt(DemoSettings.SaveFlagKey, 0);
@@ -5411,7 +5817,7 @@ namespace SolarMajesty
 
         public void RestartMission()
         {
-            if (ReplayRules.BlocksManualSavesAndReloads)
+            if (Rules.BlocksManualSavesAndReloads)
             {
                 LogOverseer(Loc.S("Ironman — no second draft. This body cannot be restarted."));
                 return;
@@ -5427,7 +5833,7 @@ namespace SolarMajesty
         /// <summary>Body gate met — increment conquest count and evaluate achievements (Ironman, Skinflint, Clean Sheet).</summary>
         public void NoteBodyConquered()
         {
-            CampaignProgress.MarkConquered(celestialBody);
+            if (!OutsideCampaign) CampaignProgress.MarkConquered(celestialBody);
             Stats.BodiesConquered++;
             Achievements.Evaluate(Stats);
             // Victory camera beat over the Commons after every win (Earth, Luna and the final Mars).
@@ -5438,8 +5844,8 @@ namespace SolarMajesty
 
         private string VictoryCaption()
         {
-            string headline = VictoryOffer.For(celestialBody, nextBuilt: true, endless: ReplayRules.IsEndless).Headline;
-            bool final = !ReplayRules.IsEndless && !CampaignProgress.NextAfter(celestialBody).HasValue;
+            string headline = VictoryOffer.For(celestialBody, nextBuilt: true, endless: Rules.IsEndless).Headline;
+            bool final = !Rules.IsEndless && !CampaignProgress.NextAfter(celestialBody).HasValue;
             return final ? headline + "  ·  CAMPAIGN COMPLETE" : headline;
         }
 
@@ -5465,10 +5871,10 @@ namespace SolarMajesty
         /// </summary>
         public void HoldForVictory()
         {
-            if (ReplayRules.IsEndless || _victoryHold) return;
+            if (Rules.IsEndless || _victoryHold) return;
             _victoryHold = true;
             Time.timeScale = 0f;
-            VictoryOffer.RecordProgress(celestialBody);
+            if (!OutsideCampaign) VictoryOffer.RecordProgress(celestialBody);
             PersistSession();
         }
 
@@ -5479,7 +5885,7 @@ namespace SolarMajesty
             // anyway (a harness, a queued key) is ignored rather than cutting the beat short.
             if (CameraDirector.Active)
                 return;
-            if (!VictoryOffer.NextIsBuilt(celestialBody))
+            if (OutsideCampaign || !VictoryOffer.NextIsBuilt(celestialBody))
                 return;
             _victoryHold = false;
             // The Earth demo used to refuse this hop. Leaving it on would also hide Luna's
@@ -5526,6 +5932,8 @@ namespace SolarMajesty
         /// <summary>Campaign advance: unlock next body and travel there with a fresh seed.</summary>
         public void AdvanceCampaign(bool fromVictory)
         {
+            // Nothing follows a world outside Sol yet; the galaxy layer adds the onward route.
+            if (OutsideCampaign) return;
             if (VictoryOffer.DemoBlocksDepart(DemoSettings.FirstHourDemo, fromVictory))
             {
                 string craft = Research != null
@@ -5595,7 +6003,7 @@ namespace SolarMajesty
         /// <summary>Switch world without advancing that body's seed. Respects campaign unlocks unless cheating.</summary>
         public void SelectBody(CelestialBodyId body, bool allowLocked = false)
         {
-            if (body == celestialBody) return;
+            if (body == celestialBody && !OutsideCampaign) return;
             if (!allowLocked && !CampaignProgress.IsUnlocked(body))
             {
                 Debug.Log($"[GameLoop] {body} is locked — conquer the prior world first.");
@@ -6281,18 +6689,18 @@ namespace SolarMajesty
         private void PersistSessionNow()
         {
             DemoSettings.WriteStockpile(Resources);
-            DemoSettings.WriteRoster(celestialBody, SpecialistRoster.Encode(CaptureRoster()));
+            DemoSettings.WriteRoster(_body, SpecialistRoster.Encode(CaptureRoster()));
             if (Placer != null)
             {
                 var slots = CaptureCampusSlots();
-                DemoSettings.WriteCampus(celestialBody, CampusSnapshot.Encode(Settlement != null ? Settlement.Drones : 0, slots));
+                DemoSettings.WriteCampus(_body, CampusSnapshot.Encode(Settlement != null ? Settlement.Drones : 0, slots));
             }
 
             var snapshot = CaptureSave("autosave");
             int home = CampaignSlots.ActiveSlot;
             var paths = new List<string>(3)
             {
-                SaveSystem.WorldPath(celestialBody),
+                SaveSystem.WorldPath(_body),
                 SaveSystem.SlotPath(SaveSystem.AutosaveSlot)
             };
             if (CampaignSlots.IsPlayerSlot(home))
@@ -6303,7 +6711,7 @@ namespace SolarMajesty
         /// <summary>Player-triggered save into one of the numbered slots.</summary>
         public bool SaveToSlot(int slot)
         {
-            if (ReplayRules.BlocksManualSavesAndReloads)
+            if (Rules.BlocksManualSavesAndReloads)
             {
                 LogOverseer(Loc.S("Ironman — manual saves are closed. Autosave still covers a crash."));
                 return false;
@@ -6317,7 +6725,7 @@ namespace SolarMajesty
         /// <summary>Load a slot through the existing snapshot. Other slots are left on disk.</summary>
         public bool LoadFromSlot(int slot)
         {
-            if (ReplayRules.BlocksManualSavesAndReloads)
+            if (Rules.BlocksManualSavesAndReloads)
             {
                 LogOverseer(Loc.S("Ironman — reloads are closed."));
                 return false;
@@ -6327,9 +6735,24 @@ namespace SolarMajesty
                 LogOverseer(Loc.S("That slot is empty."));
                 return false;
             }
+            // A save from outside Sol selects its own world, so its seed is stored under that
+            // world and the Sol world whose number it borrows keeps its own.
+            CelestialBodyProfile world = null;
+            if (CelestialBodyCatalog.IsRegisteredKey(save.bodyKey))
+            {
+                StarSystemGenerator.EnsureRegistered(save.bodyKey);
+                if (!CelestialBodyCatalog.TryGetRegistered(save.bodyKey, out world))
+                {
+                    LogOverseer(Loc.S("That colony stands on a world this game no longer has."));
+                    return false;
+                }
+            }
             CampaignSlots.AdoptStamp(save.campaignStamp);
             CampaignSlots.MarkPendingLoad(slot);
-            BodySeed.SetBody((CelestialBodyId)save.body);
+            if (world != null)
+                BodySeed.SetWorld(world);
+            else
+                BodySeed.SetBody((CelestialBodyId)save.body);
             BodySeed.SetAndPersist(save.seed);
             DemoSettings.SaveExists = true;
             DemoSettings.RequestBootIntoPlay();
@@ -6351,8 +6774,12 @@ namespace SolarMajesty
                 campaignStamp = CampaignSlots.Stamp ?? "",
                 playSeconds = _playSeconds,
                 simSteps = _sim.TotalSteps,
+                rngState = _simRng.State,
+                nextEntityId = _entityIds.NextId,
                 body = (int)celestialBody,
-                seed = BodySeed.Current,
+                bodyKey = _body != null ? _body.Key : CelestialBodyCatalog.KeyOf(celestialBody),
+                bodyName = OutsideCampaign ? _body.DisplayName : "",
+                seed = WorldSeed,
                 highestUnlocked = (int)CampaignProgress.HighestUnlocked,
                 rosterBlob = SpecialistRoster.Encode(CaptureRoster()),
                 firstHourDemo = DemoSettings.FirstHourDemo,
@@ -6388,10 +6815,11 @@ namespace SolarMajesty
                 save.research.progress = Research.CaptureProgress();
             }
 
-                save.replay.mode = (int)ReplayRules.Mode;
-                save.replay.challenge = (int)ReplayRules.Challenge;
-                save.replay.stance = (int)ReplayRules.Stance;
-                save.replay.ironman = ReplayRules.IronmanRun;
+                RunRules rules = Rules;
+                save.replay.mode = rules.mode;
+                save.replay.challenge = rules.challenge;
+                save.replay.stance = rules.stance;
+                save.replay.ironman = rules.ironman;
 
             var slots = CaptureCampusSlots();
             for (int i = 0; i < slots.Count; i++)
@@ -6449,6 +6877,7 @@ namespace SolarMajesty
                 save.agents.Add(new SaveAgent
                 {
                     specialistClass = (int)a.Data.specialistClass,
+                    entityId = a.EntityId,
                     hasVeteranRecord = true,
                     veteran = a.ToRecord(corpse: false),
                     px = p.x,
@@ -6581,7 +7010,7 @@ namespace SolarMajesty
         public bool ApplySave(SaveGame save)
         {
             // Never pour one planet's entities onto another planet (or a regenerated seed).
-            if (save == null || !save.MatchesWorld(celestialBody, BodySeed.Current)) return false;
+            if (save == null || !save.MatchesWorld(_body ?? CelestialBodyCatalog.Get(celestialBody), WorldSeed)) return false;
 
             // The save decides the civ. Awake normally read the same file, so this is a no-op;
             // it matters when a save is applied to a colony that booted without it.
@@ -6613,6 +7042,7 @@ namespace SolarMajesty
             }
 
             ReplayRules.Restore(save.replay);
+            if (Sim != null) Sim.Rules = RunRules.Current();
             ReplayRules.ApplyIronmanFromSave(save.replay);
             Achievements.IronmanActive = ReplayRules.IronmanRun;
             if (save.stats != null)
@@ -6658,13 +7088,16 @@ namespace SolarMajesty
                     _launchCraftStaged = true;
                 // A won save resumes as normal play. The victory panel and its hold belong to
                 // the moment the gates latch, not to every later Continue (session 17 freeze).
-                _victoryHold = VictoryOffer.HoldOnRestore(_mission.IsWon, ReplayRules.IsEndless);
+                _victoryHold = VictoryOffer.HoldOnRestore(_mission.IsWon, Rules.IsEndless);
                 if (_victoryHold)
                     Time.timeScale = 0f;
             }
 
             _playSeconds = save.playSeconds;
             _sim.Restore(save.simSteps);
+            // Saves from before the seeded stream keep the one this world started with.
+            if (save.rngState != 0) _simRng.State = save.rngState;
+            _entityIds.Reserve(save.nextEntityId - 1);
             RefreshTechEffects();
             SyncLaunchGate();
 
@@ -6809,6 +7242,11 @@ namespace SolarMajesty
 
                 used.Add(agent);
                 restored.Add(agent);
+                if (s.entityId > 0)
+                {
+                    agent.EntityId = s.entityId;
+                    _entityIds.Reserve(s.entityId);
+                }
                 agent.RestoreWorldPose(pose);
                 if (s.hasVeteranRecord)
                     agent.ApplyRecord(s.veteran);
@@ -7200,7 +7638,7 @@ namespace SolarMajesty
             if (Placer == null || grid == null) return;
             if (Placer.Pieces.Count > 0) return;
 
-            string raw = DemoSettings.LoadCampus(celestialBody);
+            string raw = DemoSettings.LoadCampus(_body);
             var slots = new List<CampusSlot>(16);
             if (!CampusSnapshot.TryDecode(raw, out int pop, slots) || slots.Count == 0)
                 return;
@@ -7385,12 +7823,19 @@ namespace SolarMajesty
 
         public void SetSelectedWorkplaceClass(SpecialistClass cls)
         {
-            SelectedStructure?.SetPreferredClass(cls);
+            var st = SelectedStructure;
+            if (st != null) Commands.Enqueue(OverseerCommand.SetWorkplaceClass(st.WorldPosition, cls));
         }
 
         public void PostAttractFlagOnSelected()
         {
             var st = SelectedStructure;
+            if (st == null || _flagInput == null) return;
+            Commands.Enqueue(OverseerCommand.PostAttractFlag(st.WorldPosition, _flagInput.Bounty));
+        }
+
+        private void ApplyAttractFlag(ColonyStructure st, float panelBounty)
+        {
             if (st == null || _flagInput == null) return;
             SpecialistClass cls = st.HasPreferredClass ? st.PreferredClass : SpecialistClass.ScoutDrone;
             FlagType type = ColonyStructure.AttractFlagFor(cls);
@@ -7407,7 +7852,7 @@ namespace SolarMajesty
                 st.Category == BuildingCategory.RegolithCamp)
                 data = extractFlagData;
             if (data == null) return;
-            float bounty = _flagInput.Bounty >= MajestyEconomy.FlagMinBounty ? _flagInput.Bounty : data.defaultBounty;
+            float bounty = panelBounty >= MajestyEconomy.FlagMinBounty ? panelBounty : data.defaultBounty;
             _flagInput.PostFlagAt(data, st.WorldPosition, bounty);
             DemoVfx.ClaimRing(st.WorldPosition, new Color(1f, 0.85f, 0.2f));
         }
@@ -7415,8 +7860,13 @@ namespace SolarMajesty
         /// <summary>Form a party from the current selection, else from heroes at the rest beacon.</summary>
         public void FormParty()
         {
-            if (TryFormPartyFrom(_selected)) return;
-            FormPartyAtInn();
+            var ids = new List<int>(_selected.Count);
+            for (int i = 0; i < _selected.Count; i++)
+            {
+                if (_selected[i] != null && _selected[i].EntityId > 0)
+                    ids.Add(_selected[i].EntityId);
+            }
+            Commands.Enqueue(OverseerCommand.FormParty(ids.ToArray()));
         }
 
         private bool TryFormPartyFrom(IReadOnlyList<SpecialistAgent> pool)
@@ -7501,9 +7951,20 @@ namespace SolarMajesty
             if (party == null && _parties.Count > 0)
                 party = _parties[_parties.Count - 1];
             if (party == null) return;
-            _parties.Remove(party);
-            party.Disband();
-            Debug.Log("[Party] Disbanded.");
+            Commands.Enqueue(OverseerCommand.DisbandParty(party.Id));
+        }
+
+        private void ApplyDisbandParty(int partyId)
+        {
+            for (int i = 0; i < _parties.Count; i++)
+            {
+                HeroParty party = _parties[i];
+                if (party == null || party.Id != partyId) continue;
+                _parties.RemoveAt(i);
+                party.Disband();
+                Debug.Log("[Party] Disbanded.");
+                return;
+            }
         }
 
         private static float FlatDist(Vector3 a, Vector3 b)
@@ -7829,7 +8290,7 @@ namespace SolarMajesty
             return null;
         }
 
-        public bool TryActivateGuildBenefit(RobotGuildId id)
+        private bool ApplyGuildBenefit(RobotGuildId id)
         {
             if (GuildBenefits == null) return false;
             bool hall = FindGuildHall(id) != null;
@@ -7909,11 +8370,11 @@ namespace SolarMajesty
 
             float resupply = Economy.Tuning.resupplyBaseSeconds * (_body != null ? Mathf.Max(0.4f, _body.ResupplyIntervalScale) : 1f);
             resupply *= Mathf.Max(0.4f, _tech.ResupplyIntervalScale);
-            resupply *= Mathf.Max(0.4f, ReplayRules.ResupplyIntervalScale);
+            resupply *= Mathf.Max(0.4f, Rules.ResupplyIntervalScale);
             resupply *= courier;
             int fee = _body != null ? Mathf.Max(0, _body.ResupplyDockFee) : 0;
             fee = Mathf.Max(0, fee - _tech.ResupplyFeeDiscount);
-            fee += Mathf.Max(0, ReplayRules.ExtraDockFee);
+            fee += Mathf.Max(0, Rules.ExtraDockFee);
             Economy.SetResupplyRules(resupply, fee);
         }
 
@@ -7993,7 +8454,7 @@ namespace SolarMajesty
             return list;
         }
 
-        private void LoadRosterMemory() => LoadRosterMemory(DemoSettings.LoadRoster(celestialBody));
+        private void LoadRosterMemory() => LoadRosterMemory(DemoSettings.LoadRoster(_body));
 
         private void LoadRosterMemory(string snapshot)
         {
@@ -8124,7 +8585,7 @@ namespace SolarMajesty
         /// True scrap: new chassis at level 1, 70% workshop MET, 40 s. Consumes the wreck.
         /// Distinct from Fobot Yard, which resurrects this ego.
         /// </summary>
-        public bool TryRefabRookie(ColonyStructure shop)
+        private bool ApplyRefabRookie(ColonyStructure shop)
         {
             if (shop == null || !shop.IsAlive || !shop.IsWorkshop) return false;
             var cls = ColonyStructure.RobotClassForWorkshop(shop.Category);
@@ -8276,7 +8737,7 @@ namespace SolarMajesty
             if (CountFauna(FaunaKind.JunkBot) >= OverseerRules.JunkBotCap) return;
             Vector3 yard = ScrapyardPosition();
             Vector3 home = near.sqrMagnitude > 0.01f ? near : yard;
-            Vector2 jitter = Random.insideUnitCircle * 2.2f;
+            Vector2 jitter = _simRng.InsideUnitCircle() * 2.2f;
             Vector3 spawn = home + new Vector3(jitter.x, 0f, jitter.y);
             if (SpawnFaunaAt(FaunaKind.JunkBot, spawn) == null) return;
             if (CountFauna(FaunaKind.JunkBot) == 1)

@@ -29,8 +29,16 @@ namespace SolarMajesty
         public string campaignStamp = "";
         public double playSeconds;
         public long simSteps;
+        /// <summary>Simulation random stream (<see cref="SimRng.State"/>). Zero on older saves.</summary>
+        public long rngState;
+        /// <summary>Next robot id (<see cref="EntityIds.NextId"/>). Zero on older saves.</summary>
+        public int nextEntityId;
 
         public int body;
+        /// <summary>The same world by its text key (<see cref="CelestialBodyProfile.Key"/>). Empty on older saves.</summary>
+        public string bodyKey = "";
+        /// <summary>The world's name when it is not one of the five Sol worlds, for the load menu. Empty otherwise.</summary>
+        public string bodyName = "";
         public int seed;
         public int highestUnlocked;
         // Null only on legacy saves; an empty encoded roster is a valid snapshot.
@@ -51,6 +59,21 @@ namespace SolarMajesty
 
         public bool MatchesWorld(CelestialBodyId expectedBody, int expectedSeed) =>
             body == (int)expectedBody && seed == expectedSeed;
+
+        /// <summary>
+        /// As above, and the world keys must agree. A save from before keys existed counts as the
+        /// Sol world its number names.
+        /// </summary>
+        public bool MatchesWorld(CelestialBodyProfile expected, int expectedSeed) =>
+            IsWorld(expected) && seed == expectedSeed;
+
+        /// <summary>True when this save was taken on <paramref name="expected"/>, whatever its seed.</summary>
+        public bool IsWorld(CelestialBodyProfile expected)
+        {
+            if (expected == null || body != (int)expected.Id) return false;
+            string mine = string.IsNullOrEmpty(bodyKey) ? CelestialBodyCatalog.KeyOf(expected.Id) : bodyKey;
+            return mine == expected.Key;
+        }
 
         public SaveStockpile stockpile = new SaveStockpile();
         public SaveSettlementState settlement = new SaveSettlementState();
@@ -82,11 +105,13 @@ namespace SolarMajesty
         {
             string when = string.IsNullOrEmpty(savedAtUtc) ? Loc.S("unknown") : savedAtUtc;
             var hours = TimeSpan.FromSeconds(playSeconds);
+            // A generated world is named, not translated.
+            string where = string.IsNullOrEmpty(bodyName) ? Loc.S(BodyName((CelestialBodyId)body)) : bodyName;
             string robots = agents.Count == 1
                 ? Loc.F("{0} robot", agents.Count)
                 : Loc.F("{0} robots", agents.Count);
             return Loc.F("{0} · {1} modules · {2} · {3} · {4}",
-                Loc.S(BodyName((CelestialBodyId)body)), buildings.Count, robots, hours.ToString("hh\\:mm"), when);
+                where, buildings.Count, robots, hours.ToString("hh\\:mm"), when);
         }
 
         private static string BodyName(CelestialBodyId id)
@@ -263,6 +288,8 @@ namespace SolarMajesty
         public int downCount;
         /// <summary>Index into <see cref="SaveGame.flags"/> the robot was soft-claiming, or -1.</summary>
         public int claimedFlagIndex = -1;
+        /// <summary>Stable robot id. Zero on older saves: the robot keeps the id it was spawned with.</summary>
+        public int entityId;
         /// <summary>HAB tax the Courier is carrying to Commons. Distinct from personal credits.</summary>
         public int levyCarry;
         /// <summary>Guild tax carried but not yet handed in.</summary>

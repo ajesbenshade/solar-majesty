@@ -11,11 +11,36 @@ namespace SolarMajesty
         Europa = 4
     }
 
+    /// <summary>The parts of a world that are hand-authored per Sol world.</summary>
+    public enum WorldAspect
+    {
+        /// <summary>The height field and its features: craters, canyons, islets, ice plates.</summary>
+        Terrain,
+        /// <summary>Ground material, splat tiles and map dressing.</summary>
+        Ground,
+        /// <summary>Sky, sun path, lighting grade, clouds and haze.</summary>
+        Sky,
+        /// <summary>How the fauna look and what the alerts call them.</summary>
+        Fauna,
+        /// <summary>Music and ambience.</summary>
+        Sound,
+        /// <summary>Campus dressing, building finish, trees and rocks.</summary>
+        Props,
+        /// <summary>Decrees, cutscenes, advisor lines and tutorial beats.</summary>
+        Story
+    }
+
     public enum TerrainKit
     {
         Standard = 0,
         AsteroidField = 1,
-        IceCrust = 2
+        IceCrust = 2,
+        /// <summary>Lava channels: they burn a robot standing in them and cannot be built on.</summary>
+        Volcanic = 3,
+        /// <summary>Islands and sandbars in a sea that cannot be built on or walked through.</summary>
+        Archipelago = 4,
+        /// <summary>Long dunes whose loose sand slows travel.</summary>
+        DuneSea = 5
     }
 
     /// <summary>
@@ -26,7 +51,61 @@ namespace SolarMajesty
     [System.Serializable]
     public sealed class CelestialBodyProfile
     {
+        /// <summary>
+        /// The Sol world this one takes its authored content from, and its place in the campaign
+        /// when it is one of the five. A world is identified by <see cref="Key"/>, not by this.
+        /// </summary>
         public CelestialBodyId Id;
+
+        [Header("Authored content")]
+        [Tooltip("Off: every part of this world comes from the Sol world Id names. On: each part names its own.")]
+        public bool MixedContent;
+        public CelestialBodyId TerrainFrom;
+        public CelestialBodyId GroundFrom;
+        public CelestialBodyId SkyFrom;
+        public CelestialBodyId FaunaFrom;
+        public CelestialBodyId SoundFrom;
+        public CelestialBodyId PropsFrom;
+        public CelestialBodyId StoryFrom;
+
+        /// <summary>
+        /// Which Sol world's hand-authored content one part of this world uses. Code that picks
+        /// art, sound or story by world asks this, so a generated world can wear Mars's ground
+        /// under Europa's sky.
+        /// </summary>
+        public CelestialBodyId Authored(WorldAspect aspect)
+        {
+            if (!MixedContent) return Id;
+            switch (aspect)
+            {
+                case WorldAspect.Terrain: return TerrainFrom;
+                case WorldAspect.Ground: return GroundFrom;
+                case WorldAspect.Sky: return SkyFrom;
+                case WorldAspect.Fauna: return FaunaFrom;
+                case WorldAspect.Sound: return SoundFrom;
+                case WorldAspect.Props: return PropsFrom;
+                case WorldAspect.Story: return StoryFrom;
+                default: return Id;
+            }
+        }
+
+        /// <summary>Take every part from <paramref name="from"/>, then override the ones that differ.</summary>
+        public void MixFrom(CelestialBodyId from)
+        {
+            MixedContent = true;
+            TerrainFrom = GroundFrom = SkyFrom = FaunaFrom = SoundFrom = PropsFrom = StoryFrom = from;
+        }
+        /// <summary>Stable text id ("sol.mars"). Saves and generated worlds name a body by this, not by the enum.</summary>
+        public string Key;
+        /// <summary>The physical facts architecture answers to.</summary>
+        public EnvironmentTraits Traits;
+        /// <summary>World seed for a registered world. Zero on the Sol worlds, whose seeds live in prefs.</summary>
+        public int Seed;
+        /// <summary>Standing conditions of a generated world, already applied to the numbers below. Empty on the Sol worlds.</summary>
+        public WorldModifier[] Modifiers = new WorldModifier[0];
+
+        /// <summary>A copy to start a new world from. Arrays are shared with the original.</summary>
+        public CelestialBodyProfile Copy() => (CelestialBodyProfile)MemberwiseClone();
         public string DisplayName;
         public string ShortCode;
         public string Briefing;
@@ -56,6 +135,34 @@ namespace SolarMajesty
         public Color SoilNodeColor;
         public Color LairRim;
         public Color LairPit;
+
+        [Header("Generated palette")]
+        [Tooltip("On for a generated world: it wears a Sol world's ground and undergrowth in its own colours.")]
+        public bool Repainted;
+        [Tooltip("Hue turn, as a fraction of the colour wheel.")]
+        public float PaletteHue;
+        public float PaletteSaturation = 1f;
+        public float PaletteValue = 1f;
+        public Color PalettePull;
+        [Range(0f, 1f)] public float PalettePullAmount;
+
+        /// <summary>
+        /// One authored colour in this world's own palette: its hue is turned, its saturation
+        /// and brightness scaled, then it is pulled toward <see cref="PalettePull"/>. A world
+        /// that is not <see cref="Repainted"/> returns the colour unchanged.
+        /// </summary>
+        public Color Repaint(Color c)
+        {
+            if (!Repainted) return c;
+            Color.RGBToHSV(c, out float h, out float s, out float v);
+            Color shaded = Color.HSVToRGB(
+                Mathf.Repeat(h + PaletteHue, 1f),
+                Mathf.Clamp01(s * PaletteSaturation),
+                Mathf.Clamp01(v * PaletteValue));
+            if (PalettePullAmount > 0f) shaded = Color.Lerp(shaded, PalettePull, PalettePullAmount);
+            shaded.a = c.a;
+            return shaded;
+        }
 
         [Header("Sky / light")]
         public Color SkyTop;

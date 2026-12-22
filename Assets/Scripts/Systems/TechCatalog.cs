@@ -41,6 +41,17 @@ namespace SolarMajesty
             UsingDatabase = false;
         }
 
+        /// <summary>
+        /// Phase 6 entry point over the same database: <paramref name="database"/> when given, else the
+        /// Resources asset, else (with <paramref name="useAsset"/> false) the built-in table.
+        /// </summary>
+        public static void Reload(TechDatabase database = null, bool useAsset = true)
+        {
+            if (database != null) UseDatabase(database);
+            else if (useAsset) ReloadDatabase();
+            else UseDatabase(null);
+        }
+
         private static IReadOnlyList<TechDef> Resolve(TechDatabase db)
         {
             UsingDatabase = db != null && db.techs != null && db.techs.Count > 0;

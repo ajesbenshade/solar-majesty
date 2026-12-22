@@ -559,11 +559,43 @@ namespace SolarMajesty
         public static string LoadCampus(CelestialBodyId body) =>
             GamePrefs.GetString(CampusKey(body), "");
 
+        // A registered world keeps its campus and roster under its own key, not the key of the
+        // Sol world it borrows its look from.
+        public static string CampusKey(CelestialBodyProfile world) =>
+            CampusKeyPrefix + CelestialBodyCatalog.StorageId(world);
+
+        public static void WriteCampus(CelestialBodyProfile world, string blob) => WriteBlob(CampusKey(world), blob);
+
+        public static string LoadCampus(CelestialBodyProfile world) =>
+            GamePrefs.GetString(CampusKey(world), "");
+
+        public static string RosterKey(CelestialBodyProfile world) =>
+            RosterKeyPrefix + CelestialBodyCatalog.StorageId(world);
+
+        public static void WriteRoster(CelestialBodyProfile world, string blob) => WriteBlob(RosterKey(world), blob);
+
+        public static string LoadRoster(CelestialBodyProfile world) =>
+            GamePrefs.GetString(RosterKey(world), "");
+
+        private static void WriteBlob(string key, string blob)
+        {
+            if (string.IsNullOrEmpty(blob))
+                GamePrefs.DeleteKey(key);
+            else
+                GamePrefs.SetString(key, blob);
+            GamePrefs.Save();
+        }
+
         public static void ClearCampus()
         {
             var bodies = CelestialBodyCatalog.All;
             for (int i = 0; i < bodies.Length; i++)
                 GamePrefs.DeleteKey(CampusKey(bodies[i]));
+            foreach (CelestialBodyProfile world in CelestialBodyCatalog.RegisteredWorlds)
+            {
+                GamePrefs.DeleteKey(CampusKey(world));
+                GamePrefs.DeleteKey(RosterKey(world));
+            }
         }
 
         public static string RosterKey(CelestialBodyId body) => RosterKeyPrefix + (int)body;
@@ -593,10 +625,22 @@ namespace SolarMajesty
             GamePrefs.Save();
         }
 
+        /// <summary>The world Continue resumes: the registered or generated one selected, else the saved Sol body.</summary>
+        public static CelestialBodyProfile SavedWorld()
+        {
+            string key = BodySeed.LoadSavedKey();
+            if (!CelestialBodyCatalog.TryGetRegistered(key, out CelestialBodyProfile world))
+            {
+                StarSystemGenerator.EnsureRegistered(key);
+                CelestialBodyCatalog.TryGetRegistered(key, out world);
+            }
+            return world ?? CelestialBodyCatalog.Get(BodySeed.LoadSavedBody());
+        }
+
         public static string ContinueButtonLabel()
         {
             if (!SaveExists) return Loc.S("CONTINUE  ·  no save");
-            var body = CelestialBodyCatalog.Get(BodySeed.LoadSavedBody());
+            var body = SavedWorld();
             string name = body != null ? body.DisplayNameText : Loc.S("last drop");
             int met = GamePrefs.GetInt(SaveMetKey, 0);
             return Loc.F("CONTINUE  ·  {0}  ·  EU {1}", name, met);
@@ -609,7 +653,7 @@ namespace SolarMajesty
                 return Loc.S("No continue slot yet. New Game drops Luna (Mars if you already skipped or cleared the hour). Continue restores that body's campus.");
             int met = GamePrefs.GetInt(SaveMetKey, 0);
             int tech = ResearchManager.SavedUnlockCount();
-            int modules = CampusSnapshot.SlotCount(LoadCampus(BodySeed.LoadSavedBody()));
+            int modules = CampusSnapshot.SlotCount(LoadCampus(SavedWorld()));
             string campus = modules > 0 ? Loc.F("{0} modules", modules) : Loc.S("empty campus");
             return Loc.F("EU {0}  ·  {1}  ·  {2} techs", met, campus, tech);
         }

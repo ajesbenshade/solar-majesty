@@ -47,13 +47,44 @@ namespace SolarMajesty
         {
             switch (id)
             {
-                case CelestialBodyId.Earth: return _earth ??= BuildEarth();
-                case CelestialBodyId.Luna: return _luna ??= BuildLuna();
-                case CelestialBodyId.Mars: return _mars ??= BuildMars();
-                case CelestialBodyId.Belt: return _belt ??= BuildBelt();
-                case CelestialBodyId.Europa: return _europa ??= BuildEuropa();
-                default: return _luna ??= BuildLuna();
+                case CelestialBodyId.Earth: return _earth ??= BuiltIn(CelestialBodyId.Earth);
+                case CelestialBodyId.Luna: return _luna ??= BuiltIn(CelestialBodyId.Luna);
+                case CelestialBodyId.Mars: return _mars ??= BuiltIn(CelestialBodyId.Mars);
+                case CelestialBodyId.Belt: return _belt ??= BuiltIn(CelestialBodyId.Belt);
+                case CelestialBodyId.Europa: return _europa ??= BuiltIn(CelestialBodyId.Europa);
+                default: return _luna ??= BuiltIn(CelestialBodyId.Luna);
             }
+        }
+
+        /// <summary>
+        /// A fresh profile as written in code, with its key and traits: what <see cref="Default"/>
+        /// caches, and what an exporter writes out.
+        /// </summary>
+        public static CelestialBodyProfile BuiltIn(CelestialBodyId id)
+        {
+            switch (id)
+            {
+                case CelestialBodyId.Earth:
+                    return Sol(BuildEarth(), "sol.earth", new EnvironmentTraits(Atmosphere.Breathable, 1f, 15f, 0f));
+                case CelestialBodyId.Mars:
+                    return Sol(BuildMars(), "sol.mars", new EnvironmentTraits(Atmosphere.Thin, 0.38f, -60f, 0.4f));
+                case CelestialBodyId.Belt:
+                    return Sol(BuildBelt(), "sol.belt", new EnvironmentTraits(Atmosphere.None, 0.01f, -70f, 0.5f));
+                case CelestialBodyId.Europa:
+                    return Sol(BuildEuropa(), "sol.europa", new EnvironmentTraits(Atmosphere.None, 0.134f, -160f, 1f));
+                default:
+                    return Sol(BuildLuna(), "sol.luna", new EnvironmentTraits(Atmosphere.None, 0.165f, -20f, 0.6f));
+            }
+        }
+
+        /// <summary>
+        /// Phase 6 entry point: drop the resolved profiles and read them again, from the
+        /// <see cref="CelestialBodyDatabase"/> asset or (false) from code only.
+        /// </summary>
+        public static void Reload(bool useAsset = true)
+        {
+            if (useAsset) ReloadDatabase();
+            else UseDatabase(null);
         }
 
         private static Dictionary<CelestialBodyId, CelestialBodyProfile> _overrides;
@@ -91,13 +122,106 @@ namespace SolarMajesty
                 for (int i = 0; i < AllBodies.Length; i++)
                 {
                     var id = AllBodies[i];
-                    var edited = db.Find(id, Default(id));
-                    if (edited != null) map[id] = edited;
+                    var builtIn = Default(id);
+                    var edited = db.Find(id, builtIn);
+                    if (edited == null) continue;
+                    // A database retunes a Sol world; it never renames it. An asset saved before
+                    // profiles had keys comes back with none.
+                    edited.Key = builtIn.Key;
+                    if (edited.Traits.Equals(default(EnvironmentTraits))) edited.Traits = builtIn.Traits;
+                    map[id] = edited;
                 }
             }
             UsingDatabase = map.Count > 0;
             return map;
         }
+
+        private static CelestialBodyProfile Sol(CelestialBodyProfile profile, string key, EnvironmentTraits traits)
+        {
+            profile.Key = key;
+            profile.Traits = traits;
+            return profile;
+        }
+
+        /// <summary>Keys under this prefix belong to the hand-authored worlds and cannot be registered over.</summary>
+        public const string SolPrefix = "sol.";
+
+        // Worlds added at run time (generated systems). The five Sol worlds are not in here.
+        private static readonly Dictionary<string, CelestialBodyProfile> Registered =
+            new Dictionary<string, CelestialBodyProfile>(System.StringComparer.Ordinal);
+
+        public static string KeyOf(CelestialBodyId id) => Get(id).Key;
+
+        /// <summary>Find a world by its text key: a Sol world or one added with <see cref="Register"/>.</summary>
+        public static bool TryGet(string key, out CelestialBodyProfile profile)
+        {
+            profile = null;
+            if (string.IsNullOrEmpty(key)) return false;
+            for (int i = 0; i < AllBodies.Length; i++)
+            {
+                CelestialBodyProfile sol = Get(AllBodies[i]);
+                if (sol.Key != key) continue;
+                profile = sol;
+                return true;
+            }
+            return Registered.TryGetValue(key, out profile);
+        }
+
+        /// <summary>
+        /// Add a world that is not one of the five. False when it has no key, the key is taken, or
+        /// the key is in the Sol namespace.
+        /// </summary>
+        public static bool Register(CelestialBodyProfile profile)
+        {
+            if (profile == null || string.IsNullOrEmpty(profile.Key)) return false;
+            if (profile.Key.StartsWith(SolPrefix, System.StringComparison.Ordinal)) return false;
+            if (Registered.ContainsKey(profile.Key)) return false;
+            Registered.Add(profile.Key, profile);
+            return true;
+        }
+
+        /// <summary>
+        /// Find a world added with <see cref="Register"/>. Such a world is all data: its
+        /// <see cref="CelestialBodyProfile.Id"/> names the Sol world whose authored content
+        /// (dressing, sky, music, narrative) it borrows.
+        /// </summary>
+        public static bool TryGetRegistered(string key, out CelestialBodyProfile profile)
+        {
+            profile = null;
+            return !string.IsNullOrEmpty(key) && Registered.TryGetValue(key, out profile);
+        }
+
+        public static int RegisteredCount => Registered.Count;
+
+        /// <summary>Every world added with <see cref="Register"/>.</summary>
+        public static IEnumerable<CelestialBodyProfile> RegisteredWorlds => Registered.Values;
+
+        /// <summary>True for a world added with <see cref="Register"/> (its key is outside the Sol namespace).</summary>
+        public static bool IsRegisteredKey(string key) =>
+            !string.IsNullOrEmpty(key) && !key.StartsWith(SolPrefix, System.StringComparison.Ordinal);
+
+        /// <summary>
+        /// The name a world's files and prefs are stored under. A Sol world keeps its number, so
+        /// existing saves still resolve; any other world uses its key, made safe for a file name.
+        /// </summary>
+        public static string StorageId(CelestialBodyProfile world) =>
+            world == null ? "0" : StorageId(world.Key, world.Id);
+
+        public static string StorageId(string key, CelestialBodyId borrowed)
+        {
+            if (!IsRegisteredKey(key)) return ((int)borrowed).ToString();
+            var sb = new System.Text.StringBuilder("-", key.Length + 1);
+            for (int i = 0; i < key.Length; i++)
+            {
+                char c = key[i];
+                bool safe = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-';
+                sb.Append(safe ? c : '_');
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>Forget every registered world (a new galaxy, or a test's cleanup).</summary>
+        public static void ClearRegistered() => Registered.Clear();
 
         public static CelestialBodyId Next(CelestialBodyId id)
         {

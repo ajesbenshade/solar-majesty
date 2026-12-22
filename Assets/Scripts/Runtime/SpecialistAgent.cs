@@ -75,6 +75,13 @@ namespace SolarMajesty
         private float _clipsLookup;
         private GameLoop _loop;
 
+        // The rules of the colony on screen; the process-wide settings when there is none.
+        private RunRules Rules => _loop != null ? _loop.Rules : RunRules.Current();
+
+        // Simulation rolls draw from the world stream. An agent built without a game loop (tests) has none.
+        private float SimRange(float min, float max) =>
+            _loop != null ? _loop.Rng.Range(min, max) : Random.Range(min, max);
+
         private float _thinkTimer;
         private BrainDecision _lastDecision;
         private LayaHeroDriver _laya;
@@ -186,6 +193,9 @@ namespace SolarMajesty
 
         /// <summary>Bumps on every decision change, so a late narration line can tell it is stale.</summary>
         public int NarrationStamp { get; private set; }
+
+        /// <summary>Names this robot in overseer commands and saves (<see cref="EntityIds"/>). Zero until spawned by the game loop.</summary>
+        public int EntityId { get; set; }
         private float _nextWeldSfx;
 
         /// <summary>A line from <see cref="HeroNarrator"/> replaces the template flavour line.</summary>
@@ -219,7 +229,13 @@ namespace SolarMajesty
             (data != null ? CivRules.HeroMoveSpeed(_loop != null ? _loop.Civ : null, data.moveSpeed) : 3.5f) *
             (1f + _geneSpeed + SuitSpeedBonus()) *
             BodyMoveScale() *
+            _terrainMove *
             _statuses.SpeedMul;
+
+        // What the ground under the robot does to it, read once per simulation step.
+        private float _terrainMove = 1f;
+        private float _lavaFlash;
+        private bool _lavaToast;
 
         public float EffectiveWorkRate
         {
@@ -238,7 +254,7 @@ namespace SolarMajesty
         }
 
         public float EffectiveCourage =>
-            Mathf.Clamp01(((data != null ? data.courage : 0.5f) + _geneCourage) * ReplayRules.CourageScale);
+            Mathf.Clamp01(((data != null ? data.courage : 0.5f) + _geneCourage) * Rules.CourageScale);
 
         public float ArmorMitigation
         {
@@ -696,7 +712,7 @@ namespace SolarMajesty
             _geneCourage = _geneSpeed = _geneWork = 0f;
             _incapacitated = false;
             _recoverTimer = 0f;
-            _thinkTimer = Random.Range(0f, thinkIntervalMax);
+            _thinkTimer = SimRange(0f, thinkIntervalMax);
             _lastDecision = BrainDecision.Idle(0f, "spawn");
             _status = "idle";
             FlavorLine = SpecialistFlavor.CardLine(data.specialistClass, SpecialistAction.Idle, "spawn", null);
@@ -809,14 +825,69 @@ namespace SolarMajesty
                 fatigue = debugFatigueValue;
 
             float dt = Time.deltaTime;
+            // In play the game loop runs the robot on the fixed step (SimTick); only the work
+            // pulse, which is dressing, runs per frame. A robot with no loop driving it (tests)
+            // runs everything here, as it always did.
+            if (_loop == null || !_loop.Steps(this))
+            {
+                TickDecide(dt);
+                TickAct(dt);
+            }
+            TickWorkPulse(dt);
+        }
+
+        // Where this robot is on the fixed step, and where it is drawn between steps.
+        private SimPose _pose;
+
+        /// <summary>
+        /// One fixed simulation step of this robot: it decides, then acts on the decision
+        /// (travel, work, combat, shopping). Runs from the game loop so a robot does the same
+        /// work at any frame rate. Travel along a NavMesh path is still carried by Unity's
+        /// agent frame by frame; steps the robot takes itself happen here and are drawn
+        /// smoothly by <see cref="SimPresent"/>.
+        /// </summary>
+        public void SimTick(float dt)
+        {
+            if (data == null || _brain == null || _flags == null)
+                return;
+
+            Vector3 before = transform.position;
+            TickDecide(dt);
+            TickAct(dt);
+            _pose.Stepped(transform, before);
+        }
+
+        /// <summary>Before a frame's commands and steps: stand on the simulated position.</summary>
+        public void SimBegin() => _pose.Begin(transform);
+
+        /// <summary>After a frame's steps: draw this robot part-way through its last step.</summary>
+        public void SimPresent(float alpha) => _pose.Present(transform, alpha);
+
+        private void TickAct(float dt)
+        {
+            if (_incapacitated)
+            {
+                SetAgentStopped(true);
+                return;
+            }
+
+            TickBehaviour(dt);
+            if (_agent != null && _agent.enabled)
+                _agent.speed = EffectiveMoveSpeed;
+        }
+
+        /// <summary>
+        /// The decision half of a robot's tick: recovery, needs, statuses, motives and thinking,
+        /// with the rolls they make.
+        /// </summary>
+        private void TickDecide(float dt)
+        {
             if (_fordDetached && !TravelWet(transform.position)) ReattachAfterFord();
             TickYield(dt);
             TickRecovery(dt);
             if (_incapacitated)
             {
-                SetAgentStopped(true);
                 TickIncapacitated(dt);
-                TickWorkPulse(dt);
                 return;
             }
 
@@ -828,13 +899,10 @@ namespace SolarMajesty
             _motives.Tick(dt, _brain.Tuning, data.specialistClass, healthNormalized, bodyDanger,
                 _loop != null ? _loop.SafetyFieldAt(transform.position) : 0f);
             TickRadiation(dt);
+            TickGround(dt);
             TickGene(dt);
             TickMedic(dt);
             TickThink(dt);
-            TickBehaviour(dt);
-            TickWorkPulse(dt);
-            if (_agent != null && _agent.enabled)
-                _agent.speed = EffectiveMoveSpeed;
         }
 
         private void TickGene(float dt)
@@ -862,7 +930,7 @@ namespace SolarMajesty
         {
             if (_scrapped) return;
             bool secondDown = _stoodUpAt > 0f && Time.time - _stoodUpAt < OverseerRules.ScrapWindow;
-            if (secondDown && Random.value < OverseerRules.ScrapChance)
+            if (secondDown && SimRange(0f, 1f) < OverseerRules.ScrapChance)
             {
                 ScrapSelf();
                 return;
@@ -995,13 +1063,13 @@ namespace SolarMajesty
                 {
                     ApplyDecision(BrainDecision.Flee(RestPosition, 0.95f, "flee_to_inn"));
                 }
-                _thinkTimer = Random.Range(thinkIntervalMin, thinkIntervalMax);
+                _thinkTimer = SimRange(thinkIntervalMin, thinkIntervalMax);
                 return;
             }
 
             _thinkTimer -= dt;
             if (_thinkTimer > 0f) return;
-            _thinkTimer = Random.Range(thinkIntervalMin, thinkIntervalMax);
+            _thinkTimer = SimRange(thinkIntervalMin, thinkIntervalMax);
 
             // Optional local Laya model picks among the options the utility gates allow.
             BrainDecision decision;
@@ -1180,7 +1248,7 @@ namespace SolarMajesty
             var dutyTill = _duty.WantsToPay(MajestyEconomy.Tuning, Time.time) ? GuildTill() : null;
             if (dutyTill != null && !dutyTill.IsAlive) dutyTill = null;
 
-            float hunger = Mathf.Clamp01(greedHunger + ReplayRules.GreedHungerBias);
+            float hunger = Mathf.Clamp01(greedHunger + Rules.GreedHungerBias);
             if (_loop != null && _loop.Resources != null &&
                 _loop.Resources.Get(ResourceId.Metals) < OverseerRules.ThinMetals)
                 hunger = Mathf.Clamp01(hunger + OverseerRules.ThinMetalsHunger);
@@ -1204,7 +1272,7 @@ namespace SolarMajesty
                 HasWorkshop = hasWorkshop,
                 FlagWorkshopBonus = hasWorkshop
                     ? 0.22f + (_loop != null && _loop.Settlement != null && _loop.Settlement.HasGuild ? 0.16f : 0f)
-                      + ReplayRules.WorkshopBonusExtra
+                      + Rules.WorkshopBonusExtra
                     : 0f,
                 HasPatient = hasPatient,
                 PatientPosition = patient,
@@ -2989,6 +3057,28 @@ namespace SolarMajesty
         }
 
         public void DebugSetFatigue(float value) => fatigue = Mathf.Clamp01(value);
+
+        /// <summary>Loose sand slows the robot; lava burns it for as long as it stands there.</summary>
+        private void TickGround(float dt)
+        {
+            if (_world == null)
+            {
+                _terrainMove = 1f;
+                return;
+            }
+            Vector3 here = transform.position;
+            _terrainMove = _world.TravelScaleAt(here);
+            if (!_world.IsOverLava(here)) return;
+
+            ApplyDamage(PlanetaryWorldGen.LavaDamagePerSecond * dt, false);
+            _lavaFlash -= dt;
+            if (_lavaFlash > 0f) return;
+            _lavaFlash = 1.2f;
+            DemoVfx.HitFlash(transform, new Color(1f, 0.5f, 0.1f));
+            if (_lavaToast) return;
+            _lavaToast = true;
+            _loop?.NoteLavaExposure();
+        }
 
         private void TickRadiation(float dt)
         {

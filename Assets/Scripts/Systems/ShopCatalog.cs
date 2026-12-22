@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace SolarMajesty
 {
@@ -41,6 +42,17 @@ namespace SolarMajesty
         {
             _items = null;
             UsingDatabase = false;
+        }
+
+        /// <summary>
+        /// Phase 6 entry point over the same database: <paramref name="database"/> when given, else the
+        /// Resources asset, else (with <paramref name="useAsset"/> false) the built-in list.
+        /// </summary>
+        public static void Reload(ShopDatabase database = null, bool useAsset = true)
+        {
+            if (database != null) UseDatabase(database);
+            else if (useAsset) ReloadDatabase();
+            else UseDatabase(null);
         }
 
         private static List<ShopItemDef> Resolve(ShopDatabase db)
