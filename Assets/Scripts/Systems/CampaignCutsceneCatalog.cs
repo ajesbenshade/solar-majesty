@@ -88,16 +88,18 @@ namespace SolarMajesty
         public const string MarsMidCrust = "cut.mars.mid_crust";
         public const string MarsBeltNamed = "cut.mars.belt_named";
 
+        // {Home} is the civ's home, filled where the card is drawn (CivHomeCopy.FillHome). It lands with
+        // the drop on every world, so a card never asks the player to raise it.
         private static readonly CampaignCutscene[] Table =
         {
             new CampaignCutscene(EarthPrologue, "The Core Wakes", CutsceneKind.Modal,
                 "You are the Core. Your bots do the work.",
-                "The orange disc is the claim. Raise a Commons on it first.",
+                "The orange disc is the claim. The {Home} already stands on it.",
                 "Horizon can chart the apron. Anvil can weld. You post the flags and pay the bounties.",
                 "Earth is the first stop. Luna and Mars come after."),
 
-            new CampaignCutscene(EarthMidCourt, "Commons, Chargers, Charter", CutsceneKind.Modal,
-                "The Commons stands. The charging stations fill their batteries. The hall has a charter.",
+            new CampaignCutscene(EarthMidCourt, "Home, Chargers, Charter", CutsceneKind.Modal,
+                "The {Home} stands. The charging stations fill their batteries. The hall has a charter.",
                 "Couriers carry the EU to the till.",
                 "A meadow only pays so much. Eight bots and a farm are a start.",
                 "Clear the dens, fill the till, and stage the Colony Lifter."),
@@ -112,7 +114,7 @@ namespace SolarMajesty
                 "Luna insertion. Grey rock, thin margins.",
                 "No supply ships land here. The mines pay the bills.",
                 "Ash hoppers will hit the charging stations. Dust ticks will hit the mines.",
-                "Raise a Commons, then keep the till ahead of the fees."),
+                "The {Home} is down. Keep the till ahead of the fees."),
 
             new CampaignCutscene(LunaMidWarrant, "Ore and Hoppers", CutsceneKind.Modal,
                 "The rille ore is paying. Courier bots haul it to the till.",
@@ -128,7 +130,7 @@ namespace SolarMajesty
 
             new CampaignCutscene(MarsArrival, "Red Ground", CutsceneKind.Modal,
                 "Mars descent. Red dust and busy dens.",
-                "Raise the Commons first. The HUD calls it COMMONS.",
+                "The {Home} is down. Everything else goes up around it.",
                 "This is the big yard. Clear the dens and fill the till.",
                 "Wisps raid the solar farms. Creepers chew the furrows. Post flags for both."),
 

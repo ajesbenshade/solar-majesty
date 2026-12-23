@@ -24,6 +24,9 @@ namespace SolarMajesty
 
         public static CivId BoundCiv => _civ != null ? _civ.Id : CivId.None;
 
+        /// <summary>The bound civ itself (null before a bind), for buildings that show the home's name.</summary>
+        internal static CivModifiers BoundModifiers => _civ;
+
         /// <summary>Greybox hull tint per body. Hero kits lerp a white shell toward this grade.</summary>
         public static void BindBody(CelestialBodyProfile body)
         {

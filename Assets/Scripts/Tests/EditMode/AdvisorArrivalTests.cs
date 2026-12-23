@@ -10,7 +10,7 @@ namespace SolarMajesty.Tests
             Assert.IsTrue(AdvisorToastCatalog.TryGetTravel(
                 AdvisorToastCatalog.TravelEarthEmptyDrop, out var toast));
             StringAssert.Contains("The meadow is empty", toast.Line);
-            StringAssert.Contains("Raise a Commons", toast.Line);
+            StringAssert.Contains("Raise the {Home}", toast.Line);
 
             Assert.IsFalse(AdvisorArrival.ShouldSpeak(AdvisorToastCatalog.TravelEarthEmptyDrop, hasCommons: true),
                 "a loaded Commons means the meadow lecture is already false");

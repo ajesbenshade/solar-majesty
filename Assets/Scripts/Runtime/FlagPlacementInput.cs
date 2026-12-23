@@ -333,13 +333,17 @@ namespace SolarMajesty
             if (handle == null)
             {
                 Debug.Log("[Flags] Cannot post — not enough metals in the stockpile.");
-                // The click used to fail silently; say why and log it for the playtest report.
-                int cost = FlagBountySync.PostCost(_selected, bounty);
-                _loop?.LogOverseer(FirstHourHints.PostRefused(_selected.displayName, cost));
-                PlaytestTelemetry.RecordFlagPostFailed(_selected.flagType.ToString(), cost, "treasury");
+                ReportRefused(_selected, FlagBountySync.PostCost(_selected, bounty));
             }
             else
                 ClearPostedSelection();
+        }
+
+        /// <summary>The till could not cover a post. Say why (it used to fail silently) and log it for the playtest report.</summary>
+        internal void ReportRefused(FlagData data, int cost)
+        {
+            _loop?.LogOverseer(FirstHourHints.PostRefused(data.displayName, cost));
+            PlaytestTelemetry.RecordFlagPostFailed(data.flagType.ToString(), cost, "treasury");
         }
 
         private void AttachPendingOrders(FlagHandle handle)
@@ -415,6 +419,9 @@ namespace SolarMajesty
         private void Select(FlagData data)
         {
             _selected = data;
+            if (_loop != null)
+                bounty = FirstHourTutorial.OpeningBounty(
+                    _loop.IsTutorialActive, DemoSettings.FirstHourDemo, _loop.TutorialStep, data.flagType, bounty);
             bounty = Mathf.Clamp(bounty, data.minBounty, data.maxBounty);
             _loop?.NotifyCatalogPicked();
         }

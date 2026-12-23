@@ -63,11 +63,6 @@
    "tr": "-{0} en remplacement"
   },
   {
-   "en": "1 Engineer workshop · LMB on open ground",
-   "key": "",
-   "tr": "1 atelier Ingénieur · clic gauche en terrain dégagé"
-  },
-  {
    "en": "1 den charted",
    "key": "",
    "tr": "1 tanière cartographiée"
@@ -88,14 +83,19 @@
    "tr": "1/6  COMMUNS — Les Communs de la colonie sont déjà sur la concession. Ils gardent la caisse."
   },
   {
+   "en": "1/6  HOME — the {0} is already on the claim. It holds the till.",
+   "key": "",
+   "tr": "1/6  FOYER — le {0} est déjà sur la concession. Il tient la caisse."
+  },
+  {
    "en": "18 m gun",
    "key": "",
    "tr": "canon 18 m"
   },
   {
-   "en": "2/4  Press {ToolFlag}, then {FlagBuild} (Build), and click open ground. Leave the bounty at 400. If the Engineer ignores it, raise the bounty.",
+   "en": "2/4  Press {ToolFlag}, then {FlagBuild} (Build), and click open ground. Leave the bounty at {Bounty}. If the Engineer ignores it, raise the bounty.",
    "key": "",
-   "tr": "2/4  Appuyez sur {ToolFlag}, puis {FlagBuild} (Construire), et cliquez en terrain dégagé. Laissez la prime à 400. Si l'Ingénieur l'ignore, augmentez la prime."
+   "tr": "2/4  Appuyez sur {ToolFlag}, puis {FlagBuild} (Construire), et cliquez en terrain dégagé. Laissez la prime à {Bounty}. Si l'Ingénieur l'ignore, augmentez la prime."
   },
   {
    "en": "2/4  That Build flag has attracted an Engineer. The colony is ready for the next lesson.",
@@ -113,14 +113,14 @@
    "tr": "3/4  Cliquez sur ce mât Construire pour le sélectionner, puis appuyez sur {BountyUp} jusqu'à ce que le mât affiche tenté."
   },
   {
-   "en": "3/6  Keep the yard clear of mobs. Place charging stations and solar farms — they pay EU.",
+   "en": "3/6  Keep the yard clear of mobs. Worker bots raise charging stations and solar farms on their own — they pay EU.",
    "key": "",
-   "tr": "3/6  Gardez le chantier libre de monstres. Placez des stations de recharge et des fermes solaires — elles rapportent des EU."
+   "tr": "3/6  Gardez le chantier libre de monstres. Les bots ouvriers élèvent seuls les stations de recharge et les fermes solaires — elles rapportent des EU."
   },
   {
-   "en": "4/4  A soil creeper is on the yard. Press {ToolFlag}, {FlagDefend} Defend, and post it on the bug. If the pole says ignored, build a Defense workshop (key {BuildSlot2}).",
+   "en": "4/4  A soil creeper is on the yard. Press {ToolFlag}, {FlagDefend} Defend, and post it on the bug. If no bot takes it, build a Defense workshop (key {BuildSlot2}).",
    "key": "",
-   "tr": "4/4  Un rampeur de sol est sur le chantier. Appuyez sur {ToolFlag}, {FlagDefend} Défendre, et posez-le sur la bestiole. Si le mât affiche ignoré, construisez un atelier Défense (touche {BuildSlot2})."
+   "tr": "4/4  Un rampeur de sol est sur le chantier. Appuyez sur {ToolFlag}, {FlagDefend} Défendre, et posez-le sur la bestiole. Si aucun bot ne le prend, construisez un atelier Défense (touche {BuildSlot2})."
   },
   {
    "en": "4/6  Workshop — build Scout / Engineer / Defense. A robot fabricates when it finishes.",
@@ -128,14 +128,14 @@
    "tr": "4/6  Atelier — construisez Éclaireur / Ingénieur / Défense. Un robot est fabriqué une fois l'atelier terminé."
   },
   {
-   "en": "5/6  G, Build, leave it at 400. Watch the Engineer.",
+   "en": "5/6  Press {ToolFlag}, then {FlagBuild} (Build), and click open ground. Leave the bounty at {Bounty}. Watch the Engineer.",
    "key": "",
-   "tr": "5/6  G, Construire, laissez-le à 400. Regardez l'Ingénieur."
+   "tr": "5/6  Appuyez sur {ToolFlag}, puis {FlagBuild} (Construire), et cliquez en terrain dégagé. Laissez la prime à {Bounty}. Regardez l'Ingénieur."
   },
   {
-   "en": "6/6  They named a price. Select the flag and press + until the chip reads tempted.",
+   "en": "6/6  They named a price. Click the flag to select it, then press {BountyUp} until the pole says tempted.",
    "key": "",
-   "tr": "6/6  Ils ont fixé un prix. Sélectionnez le fanion et appuyez sur + jusqu'à ce que la puce affiche tenté."
+   "tr": "6/6  Ils ont fixé un prix. Cliquez sur le fanion pour le sélectionner, puis appuyez sur {BountyUp} jusqu'à ce que le mât affiche tenté."
   },
   {
    "en": "A",
@@ -468,9 +468,9 @@
    "tr": "Anvil prendra une soudure d'aire si vous arrêtez de jouer au plus malin avec la prime."
   },
   {
-   "en": "Anvil will weld a crater Commons if the EU is honest.",
+   "en": "Anvil will weld the crater home if the EU is honest.",
    "key": "",
-   "tr": "Anvil soudera des Communs dans un cratère si les EU sont honnêtes."
+   "tr": "Anvil soudera le foyer du cratère si les EU sont honnêtes."
   },
   {
    "en": "Anvil. Greedy builder. Ignores cheap flags until pay is right.",
@@ -538,9 +538,9 @@
    "tr": "À l'atelier"
   },
   {
-   "en": "Austere: 55% starting stockpile (New Game / reload). Commons + charging station + workshop still fit.",
+   "en": "Austere: 55% starting stockpile (New Game / reload). Home + charging station + workshop still fit.",
    "key": "",
-   "tr": "Austère : 55 % du stock de départ (Nouvelle partie / rechargement). Communs + station de recharge + atelier tiennent encore."
+   "tr": "Austère : 55 % du stock de départ (Nouvelle partie / rechargement). Foyer + station de recharge + atelier tiennent encore."
   },
   {
    "en": "B",
@@ -893,9 +893,9 @@
    "tr": "VISION DES COULEURS  ·  {0}"
   },
   {
-   "en": "COMMONS first, then charging stations and workshops anywhere on open ground.",
+   "en": "COMMONS first, then workshops anywhere on open ground.",
    "key": "",
-   "tr": "Les COMMUNS d'abord, puis stations de recharge et ateliers n'importe où en terrain dégagé."
+   "tr": "Les COMMUNS d'abord, puis les ateliers n'importe où en terrain dégagé."
   },
   {
    "en": "CONTINUE  ·  no save",
@@ -1193,9 +1193,9 @@
    "tr": "Les Communs de la colonie sont déjà debout."
   },
   {
-   "en": "Colony Commons is down — build workshops, charging stations and shops anywhere nearby.",
+   "en": "Colony Commons is down — build workshops, towers and shops anywhere nearby.",
    "key": "",
-   "tr": "Les Communs de la colonie sont posés — construisez ateliers, stations de recharge et boutiques n'importe où à proximité."
+   "tr": "Les Communs de la colonie sont posés — construisez ateliers, tours et boutiques n'importe où à proximité."
   },
   {
    "en": "Colony Commons is down. Build anywhere on open ground.",
@@ -1263,6 +1263,11 @@
    "tr": "Commandez le Lanceur colonial Mk III et placez l'aire. Une recherche sans aire ne mène nulle part. C'est le dernier lancement de la campagne."
   },
   {
+   "en": "Commons",
+   "key": "",
+   "tr": "Communs"
+  },
+  {
    "en": "Commons is down on the claim. Place a charging station on open ground. Soil creepers chew farms (F5). Hold pop 8, then the Colony Lifter.",
    "key": "",
    "tr": "Les Communs sont posés sur la concession. Placez une station de recharge en terrain dégagé. Les rampeurs de sol rongent les fermes (F5). Tenez 8 habitants, puis le Lanceur colonial."
@@ -1271,11 +1276,6 @@
    "en": "Commons on grey rock.",
    "key": "",
    "tr": "Communs sur la roche grise."
-  },
-  {
-   "en": "Commons, Chargers, Charter",
-   "key": "",
-   "tr": "Communs, Chargeurs, Charte"
   },
   {
    "en": "Constellation complete: Barrage, EMP Snare, Aegis Field, Revive Beacon, Repair Swarm.",
@@ -1638,6 +1638,11 @@
    "tr": "Bunker Dôme"
   },
   {
+   "en": "Down · no flag taken",
+   "key": "",
+   "tr": "À terre · aucun fanion pris"
+  },
+  {
    "en": "Drop manifest",
    "key": "",
    "tr": "Manifeste de largage"
@@ -1661,6 +1666,11 @@
    "en": "Dust hoppers at the Commons — post Clear Threat.",
    "key": "",
    "tr": "Sauteurs de poussière aux Communs — posez Éliminer la menace."
+  },
+  {
+   "en": "Dust hoppers at the {0} — post Clear Threat.",
+   "key": "",
+   "tr": "Sauteurs de poussière au {0} — posez Éliminer la menace."
   },
   {
    "en": "Dust ticks on the ore — post Defend Area.",
@@ -1973,9 +1983,9 @@
    "tr": "RÉPARER"
   },
   {
-   "en": "FLAG HERE",
+   "en": "FLAG HERE  ·  {0:N0} EU",
    "key": "",
-   "tr": "FANION ICI"
+   "tr": "FANION ICI  ·  {0:N0} EU"
   },
   {
    "en": "FLAG LOG",
@@ -2203,6 +2213,11 @@
    "tr": "Centrer → {0}"
   },
   {
+   "en": "Following the squad leader",
+   "key": "",
+   "tr": "Suit le chef d'escouade"
+  },
+  {
    "en": "Following the squad.",
    "key": "",
    "tr": "Suit l'escouade."
@@ -2293,6 +2308,11 @@
    "tr": "LANCER"
   },
   {
+   "en": "GOING",
+   "key": "",
+   "tr": "EN ROUTE"
+  },
+  {
    "en": "GUIDED START",
    "key": "",
    "tr": "DÉPART GUIDÉ"
@@ -2343,6 +2363,11 @@
    "tr": "Bonus géologue +{0} EU au dépôt."
   },
   {
+   "en": "Going to {0} · {1:N0} EU",
+   "key": "",
+   "tr": "En route vers {0} · {1:N0} EU"
+  },
+  {
    "en": "Greenhouse",
    "key": "",
    "tr": "Serre"
@@ -2361,6 +2386,11 @@
    "en": "Guard posted. Haul can drop EU here when Commons is far.",
    "key": "",
    "tr": "Garde en poste. Haul peut déposer les EU ici quand les Communs sont loin."
+  },
+  {
+   "en": "Guard posted. Haul can drop EU here when the {0} is far.",
+   "key": "",
+   "tr": "Garde en poste. Haul peut déposer les EU ici quand le {0} est loin."
   },
   {
    "en": "Guided start on. Earth first; guilds and the outer worlds open when you clear it. New Game to start clean.",
@@ -2533,6 +2563,11 @@
    "tr": "Méca transporteur"
   },
   {
+   "en": "Hauling EU home",
+   "key": "",
+   "tr": "Rapporte les EU au foyer"
+  },
+  {
    "en": "Have a robot complete its first bounty.",
    "key": "",
    "tr": "Faites accomplir à un robot sa première prime."
@@ -2606,6 +2641,11 @@
    "en": "Home to worker bots. Contract mechs take the bounties.",
    "key": "",
    "tr": "Abrite les robots ouvriers. Les mécas sous contrat prennent les primes."
+  },
+  {
+   "en": "Home, Chargers, Charter",
+   "key": "",
+   "tr": "Foyer, Chargeurs, Charte"
   },
   {
    "en": "Homesteader",
@@ -2691,6 +2731,11 @@
    "en": "Hunting fauna",
    "key": "",
    "tr": "Chasse à la faune"
+  },
+  {
+   "en": "Hunting fauna · no flag taken",
+   "key": "",
+   "tr": "Chasse la faune · aucun fanion pris"
   },
   {
    "en": "Hunting fauna. No bounty needed.",
@@ -3243,9 +3288,9 @@
    "tr": "Insertion lunaire. Roche grise, marges minces."
   },
   {
-   "en": "Luna insertion. Grey rock, thin margins. Raise a Commons first.",
+   "en": "Luna insertion. Grey rock, thin margins. The {Home} is already down.",
    "key": "",
-   "tr": "Insertion lunaire. Roche grise, marges minces. Élevez d'abord des Communs."
+   "tr": "Insertion lunaire. Roche grise, marges minces. Le {Home} est déjà posé."
   },
   {
    "en": "Luna is grey rock and thin margins.",
@@ -3373,9 +3418,9 @@
    "tr": "Descente sur Mars. Feux follets de poussière sur les fermes solaires — Éliminer la menace. Rampeurs de poussière sur les fermes — Défendre la zone."
   },
   {
-   "en": "Mars descent. Dust wisps raid the solar farms. Raise the Commons first.",
+   "en": "Mars descent. Dust wisps raid the solar farms. The {Home} is already down.",
    "key": "",
-   "tr": "Descente sur Mars. Les feux follets de poussière pillent les fermes solaires. Élevez d'abord les Communs."
+   "tr": "Descente sur Mars. Les feux follets de poussière pillent les fermes solaires. Le {Home} est déjà posé."
   },
   {
    "en": "Mars descent. Red dust and busy dens.",
@@ -3533,6 +3578,11 @@
    "tr": "Nouveau rocher, mêmes règles. Élevez des Communs avant tout le reste."
   },
   {
+   "en": "New rock, same rules. The {0} is already down.",
+   "key": "",
+   "tr": "Nouvelle roche, mêmes règles. Le {0} est déjà posé."
+  },
+  {
    "en": "Next stop: Luna.",
    "key": "",
    "tr": "Prochaine étape : la Lune."
@@ -3568,9 +3618,14 @@
    "tr": "Pas encore de partie à continuer. Nouvelle partie vous dépose sur la Lune (sur Mars si vous avez déjà passé ou terminé l'heure). Continuer restaure le campus de cet astre."
   },
   {
-   "en": "No flags posted · G to bounty.",
+   "en": "No flag taken",
    "key": "",
-   "tr": "Aucun fanion posé · G pour une prime."
+   "tr": "Aucun fanion pris"
+  },
+  {
+   "en": "No flags posted · {0} to post one.",
+   "key": "",
+   "tr": "Aucun fanion posé · {0} pour en poser un."
   },
   {
    "en": "No one is down — the Fobot Yard is for wrecks and incapacitated robots.",
@@ -3958,11 +4013,6 @@
    "tr": "APPUYEZ SUR UNE TOUCHE"
   },
   {
-   "en": "PURSUE",
-   "key": "",
-   "tr": "POURSUIVRE"
-  },
-  {
    "en": "Pad labour. Pair with Colony Lifter research.",
    "key": "",
    "tr": "Travail sur l'aire. À associer à la recherche du Lanceur colonial."
@@ -4018,9 +4068,9 @@
    "tr": "Pathfinder Accord"
   },
   {
-   "en": "Patrolling the Commons.",
+   "en": "Patrolling the home yard.",
    "key": "",
-   "tr": "En patrouille aux Communs."
+   "tr": "En patrouille dans la cour du foyer."
   },
   {
    "en": "Pause menu (closes Settings)",
@@ -4118,9 +4168,9 @@
    "tr": "Placer la première station de recharge"
   },
   {
-   "en": "Place the first charging station. Bots charge there and it fills a battery with EU. Couriers carry it to the till.",
+   "en": "Place the {0} on the landing site.",
    "key": "",
-   "tr": "Placez la première station de recharge. Les bots s'y rechargent et elle remplit une batterie d'EU. Les coursiers les portent à la caisse."
+   "tr": "Placez le {0} sur le site d'atterrissage."
   },
   {
    "en": "Planetary Anvil",
@@ -4318,6 +4368,11 @@
    "tr": "Radiations hors des Communs — les robots subissent des dégâts loin du campus."
   },
   {
+   "en": "Radiation outside the {0} — robots take damage far from campus.",
+   "key": "",
+   "tr": "Radiations hors du {0} — les robots prennent des dégâts loin du campus."
+  },
+  {
    "en": "Radiation-hardened lander. Not used in the campaign.",
    "key": "",
    "tr": "Atterrisseur durci contre les radiations. Non utilisé dans la campagne."
@@ -4328,29 +4383,9 @@
    "tr": "Érigez d'abord les Communs de la colonie."
   },
   {
-   "en": "Raise a Commons on grey rock. Same gate as Earth. The HUD calls it COMMONS.",
-   "key": "",
-   "tr": "Élevez des Communs sur la roche grise. Même étape que sur Terre. Le HUD les appelle COMMUNS."
-  },
-  {
-   "en": "Raise a Commons, then keep the till ahead of the fees.",
-   "key": "",
-   "tr": "Élevez des Communs, puis gardez la caisse au-dessus des frais."
-  },
-  {
    "en": "Raise the Commons",
    "key": "",
    "tr": "Ériger les Communs"
-  },
-  {
-   "en": "Raise the Commons first. Everything else hangs off it. Place it, then post Build on the live order.",
-   "key": "",
-   "tr": "Élevez d'abord les Communs. Tout le reste en dépend. Placez-les, puis posez Construire sur l'ordre actif."
-  },
-  {
-   "en": "Raise the Commons first. The HUD calls it COMMONS.",
-   "key": "",
-   "tr": "Élevez d'abord les Communs. Le HUD les appelle COMMUNS."
   },
   {
    "en": "Raise the Crater Commons",
@@ -4363,14 +4398,19 @@
    "tr": "Élever les Communs de Mars"
   },
   {
-   "en": "Raise the Mars Commons. The HUD calls it COMMONS. Nothing else works until it stands.",
-   "key": "",
-   "tr": "Élevez les Communs de Mars. Le HUD les appelle COMMUNS. Rien d'autre ne marche tant qu'ils ne sont pas debout."
-  },
-  {
    "en": "Raise the bounty",
    "key": "",
    "tr": "Augmenter la prime"
+  },
+  {
+   "en": "Raise the {0} first.",
+   "key": "",
+   "tr": "Élevez d'abord le {0}."
+  },
+  {
+   "en": "Raise the {Home} first. Everything else hangs off it. Then post Build on the live order.",
+   "key": "",
+   "tr": "Élevez d'abord le {Home}. Tout le reste en dépend. Puis posez Construire sur l'ordre actif."
   },
   {
    "en": "Re-fab needs {0} EU at {1}.",
@@ -4411,6 +4451,11 @@
    "en": "Rebuilder",
    "key": "",
    "tr": "Reconstructeur"
+  },
+  {
+   "en": "Recharging · no flag taken",
+   "key": "",
+   "tr": "En recharge · aucun fanion pris"
   },
   {
    "en": "Red Ground",
@@ -4476,6 +4521,11 @@
    "en": "Repairing module",
    "key": "",
    "tr": "Réparation du module"
+  },
+  {
+   "en": "Repairing · no flag taken",
+   "key": "",
+   "tr": "En réparation · aucun fanion pris"
   },
   {
    "en": "Replay: {0}. Doctrine nudges hunger/courage/workshop pull only.",
@@ -4551,6 +4601,11 @@
    "en": "Resupply dock fee. Siphon is the caravan.",
    "key": "",
    "tr": "Frais d'amarrage du ravitaillement. Le siphon, c'est la caravane."
+  },
+  {
+   "en": "Retreating · no flag taken",
+   "key": "",
+   "tr": "En repli · aucun fanion pris"
   },
   {
    "en": "Retry this body, or return to title.",
@@ -5228,9 +5283,9 @@
    "tr": "Bloqué ? Appuyez sur {ToolBuild}, puis {BuildSlot1}, et cliquez en terrain dégagé près des Communs pour placer l'atelier Ingénieur."
   },
   {
-   "en": "Stuck? Press {ToolFlag}, then {FlagBuild} (Build), and click open ground. Leave the bounty at 400 and watch the Engineer.",
+   "en": "Stuck? Press {ToolFlag}, then {FlagBuild} (Build), and click open ground. Leave the bounty at {Bounty} and watch the Engineer.",
    "key": "",
-   "tr": "Bloqué ? Appuyez sur {ToolFlag}, puis {FlagBuild} (Construire), et cliquez en terrain dégagé. Laissez la prime à 400 et regardez l'Ingénieur."
+   "tr": "Bloqué ? Appuyez sur {ToolFlag}, puis {FlagBuild} (Construire), et cliquez en terrain dégagé. Laissez la prime à {Bounty} et regardez l'Ingénieur."
   },
   {
    "en": "Stuck? Press {ToolFlag}, then {FlagDefend} (Defend), and click on the soil creeper by the yard.",
@@ -5293,9 +5348,9 @@
    "tr": "Arpenter le tablier rouge"
   },
   {
-   "en": "Survey the red apron. Chart the packed dust where the Commons will sit.",
+   "en": "Survey the red apron. Chart the packed dust around the {Home}.",
    "key": "",
-   "tr": "Relevez le parvis rouge. Cartographiez la poussière tassée où se poseront les Communs."
+   "tr": "Relevez le parvis rouge. Cartographiez la poussière tassée autour du {Home}."
   },
   {
    "en": "Surveyor Bot",
@@ -5403,6 +5458,11 @@
    "tr": "TITRE"
   },
   {
+   "en": "TO {0}",
+   "key": "",
+   "tr": "VERS {0}"
+  },
+  {
    "en": "TOO CHEAP",
    "key": "",
    "tr": "TROP BAS"
@@ -5456,6 +5516,16 @@
    "en": "Temporary work and courage.",
    "key": "",
    "tr": "Travail et courage temporaires."
+  },
+  {
+   "en": "Tempted by {0} · {1:N0} EU",
+   "key": "",
+   "tr": "Tenté par {0} · {1:N0} EU"
+  },
+  {
+   "en": "Tending the wounded · no flag taken",
+   "key": "",
+   "tr": "Soigne les blessés · aucun fanion pris"
   },
   {
    "en": "Terms Accepted",
@@ -5583,19 +5653,14 @@
    "tr": "Les Communs envoient un autre Haul dans {0} s."
   },
   {
-   "en": "The Commons stands. The charging stations fill their batteries. The hall has a charter.",
-   "key": "",
-   "tr": "Les Communs tiennent debout. Les stations de recharge remplissent leurs batteries. La maison a une charte."
-  },
-  {
    "en": "The Core Wakes",
    "key": "",
    "tr": "Le Noyau s'éveille"
   },
   {
-   "en": "The Engineer wants more. Click the Build pole to select it, then press {BountyUp} (or + on the flag panel) a few times.",
+   "en": "The Engineer wants more. Click the Build pole to select it, then press {BountyUp} (or + on the flag panel) until the pole says tempted.",
    "key": "",
-   "tr": "L'Ingénieur en veut plus. Cliquez sur le mât Construire pour le sélectionner, puis appuyez sur {BountyUp} (ou + sur le panneau du fanion) quelques fois."
+   "tr": "L'Ingénieur en veut plus. Cliquez sur le mât Construire pour le sélectionner, puis appuyez sur {BountyUp} (ou + sur le panneau du fanion) jusqu'à ce que le mât affiche tenté."
   },
   {
    "en": "The Luna yard is overrun. Revive the crew or reseed this crater field.",
@@ -5658,14 +5723,14 @@
    "tr": "Le modèle local n'a pas démarré  ·  journaux dans LocalLow/SolarMajesty/Solar Majesty/ai"
   },
   {
-   "en": "The meadow is empty. Raise a Commons. Nothing works until it stands.",
+   "en": "The meadow is empty. Raise the {Home}. Nothing works until it stands.",
    "key": "",
-   "tr": "La prairie est vide. Élevez des Communs. Rien ne marche tant qu'ils ne sont pas debout."
+   "tr": "La prairie est vide. Élevez le {Home}. Rien ne marche tant qu'il n'est pas debout."
   },
   {
-   "en": "The orange disc is the claim. Raise a Commons on it first.",
+   "en": "The orange disc is the claim. The {Home} already stands on it.",
    "key": "",
-   "tr": "Le disque orange est la concession. Élevez-y d'abord des Communs."
+   "tr": "Le disque orange est la concession. Le {Home} s'y dresse déjà."
   },
   {
    "en": "The ore is on the books. Couriers will haul the EU.",
@@ -5718,6 +5783,11 @@
    "tr": "L'atelier est en construction. Son Ingénieur sortira de lui-même une fois terminé. Vous ne donnez jamais d'ordres aux unités."
   },
   {
+   "en": "The world is held. Press {TogglePause} to resume.",
+   "key": "",
+   "tr": "Le monde est suspendu. Appuyez sur {TogglePause} pour reprendre."
+  },
+  {
    "en": "The wounded come first.",
    "key": "",
    "tr": "Les blessés d'abord."
@@ -5731,6 +5801,36 @@
    "en": "The {0} fell and the till with it. Retry this body, or New Game.",
    "key": "",
    "tr": "{0} a cédé, et la caisse avec. Réessayez cet astre, ou Nouvelle partie."
+  },
+  {
+   "en": "The {0} sends another Haul in {1} s.",
+   "key": "",
+   "tr": "Le {0} envoie un autre Haul dans {1} s."
+  },
+  {
+   "en": "The {Home} is already down on the grey rock. Everything else goes up around it.",
+   "key": "",
+   "tr": "Le {Home} est déjà posé sur la roche grise. Tout le reste s'élève autour."
+  },
+  {
+   "en": "The {Home} is already down. Nothing else works until the yard grows around it.",
+   "key": "",
+   "tr": "Le {Home} est déjà posé. Rien d'autre ne marche tant que le chantier ne grandit pas autour."
+  },
+  {
+   "en": "The {Home} is down. Everything else goes up around it.",
+   "key": "",
+   "tr": "Le {Home} est posé. Tout le reste s'élève autour."
+  },
+  {
+   "en": "The {Home} is down. Keep the till ahead of the fees.",
+   "key": "",
+   "tr": "Le {Home} est posé. Gardez la caisse au-dessus des frais."
+  },
+  {
+   "en": "The {Home} stands. The charging stations fill their batteries. The hall has a charter.",
+   "key": "",
+   "tr": "Le {Home} tient debout. Les stations de recharge remplissent leurs batteries. La maison a une charte."
   },
   {
    "en": "Thermal Lance",
@@ -5888,14 +5988,14 @@
    "tr": "Transformez le minerai en métaux de construction à grande échelle."
   },
   {
-   "en": "Tutorial reset — Commons, then charging station, workshop, flag, bounty.",
+   "en": "Tutorial reset — home, collectors, charging stations, workshop, flag, bounty.",
    "key": "",
-   "tr": "Tutoriel réinitialisé — Communs, puis station de recharge, atelier, fanion, prime."
+   "tr": "Tutoriel réinitialisé — foyer, collecteurs, stations de recharge, atelier, fanion, prime."
   },
   {
-   "en": "Tutorial reset — workshop, Build at 400, raise the price, then Defend.",
+   "en": "Tutorial reset — workshop, Build at {0}, raise the price, then Defend.",
    "key": "",
-   "tr": "Tutoriel réinitialisé — atelier, Construire à 400, augmenter le prix, puis Défendre."
+   "tr": "Tutoriel réinitialisé — atelier, Construire à {0}, augmenter le prix, puis Défendre."
   },
   {
    "en": "UI SCALE",
@@ -5961,6 +6061,11 @@
    "en": "Waiting for the local model  ·  Tools/local_ai/start_narrator.sh --no-game",
    "key": "",
    "tr": "En attente du modèle local  ·  Tools/local_ai/start_narrator.sh --no-game"
+  },
+  {
+   "en": "Walking its tax home",
+   "key": "",
+   "tr": "Rapporte sa taxe au foyer"
   },
   {
    "en": "Walking levy home",
@@ -6113,6 +6218,11 @@
    "tr": "Les bots ouvriers impriment des EU. Haul les ramène."
   },
   {
+   "en": "Worker bots raise the first charging station while the yard is safe. Bots charge there and it fills a battery with EU. Couriers carry it to the till.",
+   "key": "",
+   "tr": "Les bots ouvriers élèvent la première station de recharge tant que le chantier est sûr. Les bots s'y rechargent et elle remplit une batterie d'EU. Les coursiers les portent à la caisse."
+  },
+  {
    "en": "Worker bots secured this claim. Dens are quiet, the till holds its EU, and the craft is on the pad.",
    "key": "",
    "tr": "Les bots ouvriers ont sécurisé cette concession. Les tanières sont calmes, la caisse garde ses EU et l'engin est sur l'aire."
@@ -6121,6 +6231,11 @@
    "en": "Working a flag",
    "key": "",
    "tr": "Sur un fanion"
+  },
+  {
+   "en": "Working {0} · {1:N0} EU",
+   "key": "",
+   "tr": "Travaille {0} · {1:N0} EU"
   },
   {
    "en": "Workshop · fabricating…",
@@ -6138,14 +6253,14 @@
    "tr": "Ateliers"
   },
   {
-   "en": "World held.",
-   "key": "",
-   "tr": "Monde suspendu."
-  },
-  {
    "en": "World held. {TogglePause} resumes at 1×.",
    "key": "",
    "tr": "Monde suspendu. {TogglePause} reprend à 1×."
+  },
+  {
+   "en": "World held. {TogglePause} resumes.",
+   "key": "",
+   "tr": "Monde suspendu. {TogglePause} reprend."
   },
   {
    "en": "Wrecks are drawing junk bots to the yard.",
@@ -6508,6 +6623,11 @@
    "tr": "aucun terrain libre près des Communs"
   },
   {
+   "en": "no open ground near the {0}",
+   "key": "",
+   "tr": "pas de terrain dégagé près du {0}"
+  },
+  {
    "en": "no record yet",
    "key": "",
    "tr": "aucun record pour l'instant"
@@ -6583,6 +6703,11 @@
    "tr": "érigez d'abord les Communs de la colonie"
   },
   {
+   "en": "raise the {0} first",
+   "key": "",
+   "tr": "élevez d'abord le {0}"
+  },
+  {
    "en": "ready on pad",
    "key": "",
    "tr": "prêt sur l'aire"
@@ -6646,6 +6771,16 @@
    "en": "surveyors",
    "key": "",
    "tr": "arpenteurs"
+  },
+  {
+   "en": "taken by {0}",
+   "key": "",
+   "tr": "pris par {0}"
+  },
+  {
+   "en": "taken by {0} · {1} more tempted",
+   "key": "",
+   "tr": "pris par {0} · {1} de plus tentés"
   },
   {
    "en": "tech",
@@ -6753,6 +6888,11 @@
    "tr": "{0:N0} EU — les bots les portent aux Communs."
   },
   {
+   "en": "{0:N0} EU — bots carry it to the {1}.",
+   "key": "",
+   "tr": "{0:N0} EU — les bots les portent au {1}."
+  },
+  {
    "en": "{0:N0}/day",
    "key": "",
    "tr": "{0:N0}/jour"
@@ -6821,6 +6961,11 @@
    "en": "{0} EU pulled from the tills",
    "key": "",
    "tr": "{0} EU retirés des caisses"
+  },
+  {
+   "en": "{0} Engineer workshop · LMB on open ground",
+   "key": "",
+   "tr": "{0} atelier Ingénieur · clic gauche en terrain dégagé"
   },
   {
    "en": "{0} FPS",
@@ -6918,6 +7063,11 @@
    "tr": "{0} fabriqué à {1}."
   },
   {
+   "en": "{0} first, then workshops anywhere on open ground.",
+   "key": "",
+   "tr": "{0} d'abord, puis les ateliers n'importe où en terrain dégagé."
+  },
+  {
    "en": "{0} glances up from the work. Ask about the job, the colony, or what it would take.",
    "key": "",
    "tr": "{0} lève les yeux de son travail. Demandez-lui le boulot, la colonie, ou ce qu'il faudrait."
@@ -6963,14 +7113,19 @@
    "tr": "{0} est déjà en cours."
   },
   {
+   "en": "{0} is already standing.",
+   "key": "",
+   "tr": "{0} est déjà debout."
+  },
+  {
    "en": "{0} is already {1}. Move that first, or pick another key.",
    "key": "",
    "tr": "{0} sert déjà à {1}. Déplacez d'abord cette action, ou choisissez une autre touche."
   },
   {
-   "en": "{0} is down — build workshops, charging stations and shops anywhere nearby.",
+   "en": "{0} is down — build workshops, towers and shops anywhere nearby.",
    "key": "",
-   "tr": "{0} est en place — construisez ateliers, stations de recharge et boutiques n'importe où à proximité."
+   "tr": "{0} est en place — construisez ateliers, tours et boutiques n'importe où à proximité."
   },
   {
    "en": "{0} is down. Build anywhere on open ground.",
@@ -7138,9 +7293,9 @@
    "tr": "{0} tenté · {1}"
   },
   {
-   "en": "{0} tempted: {1}",
+   "en": "{0} tempted, busy on another flag · {1}",
    "key": "",
-   "tr": "{0} tenté : {1}"
+   "tr": "{0} tenté, occupé sur un autre fanion · {1}"
   },
   {
    "en": "{0} took {1}.",
@@ -7258,11 +7413,6 @@
    "tr": "{0} : Je cartographie le tarmac. Pas de combat."
   },
   {
-   "en": "{0}: Cheap Explore. Forty EU and I'm gone.",
-   "key": "",
-   "tr": "{0} : Explorer pas cher. Quarante EU et je file."
-  },
-  {
    "en": "{0}: Claim the cyan disc. Freight after.",
    "key": "",
    "tr": "{0} : Prenez le disque cyan. Le fret ensuite."
@@ -7323,6 +7473,11 @@
    "tr": "{0} : {1}"
   },
   {
+   "en": "{0}: {1} for {2:N0} EU. I'm gone.",
+   "key": "",
+   "tr": "{0} : {1} pour {2:N0} EU. Je file."
+  },
+  {
    "en": "{0}: {1} — {2} EU.",
    "key": "",
    "tr": "{0} : {1} — {2} EU."
@@ -7359,6 +7514,181 @@
   }
  ],
  "obsolete": [
+  {
+   "en": "1 Engineer workshop · LMB on open ground",
+   "key": "",
+   "tr": "1 atelier Ingénieur · clic gauche en terrain dégagé"
+  },
+  {
+   "en": "2/4  Press {ToolFlag}, then {FlagBuild} (Build), and click open ground. Leave the bounty at 400. If the Engineer ignores it, raise the bounty.",
+   "key": "",
+   "tr": "2/4  Appuyez sur {ToolFlag}, puis {FlagBuild} (Construire), et cliquez en terrain dégagé. Laissez la prime à 400. Si l'Ingénieur l'ignore, augmentez la prime."
+  },
+  {
+   "en": "3/6  Keep the yard clear of mobs. Place charging stations and solar farms — they pay EU.",
+   "key": "",
+   "tr": "3/6  Gardez le chantier libre de monstres. Placez des stations de recharge et des fermes solaires — elles rapportent des EU."
+  },
+  {
+   "en": "4/4  A soil creeper is on the yard. Press {ToolFlag}, {FlagDefend} Defend, and post it on the bug. If the pole says ignored, build a Defense workshop (key {BuildSlot2}).",
+   "key": "",
+   "tr": "4/4  Un rampeur de sol est sur le chantier. Appuyez sur {ToolFlag}, {FlagDefend} Défendre, et posez-le sur la bestiole. Si le mât affiche ignoré, construisez un atelier Défense (touche {BuildSlot2})."
+  },
+  {
+   "en": "5/6  G, Build, leave it at 400. Watch the Engineer.",
+   "key": "",
+   "tr": "5/6  G, Construire, laissez-le à 400. Regardez l'Ingénieur."
+  },
+  {
+   "en": "6/6  They named a price. Select the flag and press + until the chip reads tempted.",
+   "key": "",
+   "tr": "6/6  Ils ont fixé un prix. Sélectionnez le fanion et appuyez sur + jusqu'à ce que la puce affiche tenté."
+  },
+  {
+   "en": "Anvil will weld a crater Commons if the EU is honest.",
+   "key": "",
+   "tr": "Anvil soudera des Communs dans un cratère si les EU sont honnêtes."
+  },
+  {
+   "en": "Austere: 55% starting stockpile (New Game / reload). Commons + charging station + workshop still fit.",
+   "key": "",
+   "tr": "Austère : 55 % du stock de départ (Nouvelle partie / rechargement). Communs + station de recharge + atelier tiennent encore."
+  },
+  {
+   "en": "COMMONS first, then charging stations and workshops anywhere on open ground.",
+   "key": "",
+   "tr": "Les COMMUNS d'abord, puis stations de recharge et ateliers n'importe où en terrain dégagé."
+  },
+  {
+   "en": "Colony Commons is down — build workshops, charging stations and shops anywhere nearby.",
+   "key": "",
+   "tr": "Les Communs de la colonie sont posés — construisez ateliers, stations de recharge et boutiques n'importe où à proximité."
+  },
+  {
+   "en": "Commons, Chargers, Charter",
+   "key": "",
+   "tr": "Communs, Chargeurs, Charte"
+  },
+  {
+   "en": "FLAG HERE",
+   "key": "",
+   "tr": "FANION ICI"
+  },
+  {
+   "en": "Luna insertion. Grey rock, thin margins. Raise a Commons first.",
+   "key": "",
+   "tr": "Insertion lunaire. Roche grise, marges minces. Élevez d'abord des Communs."
+  },
+  {
+   "en": "Mars descent. Dust wisps raid the solar farms. Raise the Commons first.",
+   "key": "",
+   "tr": "Descente sur Mars. Les feux follets de poussière pillent les fermes solaires. Élevez d'abord les Communs."
+  },
+  {
+   "en": "No flags posted · G to bounty.",
+   "key": "",
+   "tr": "Aucun fanion posé · G pour une prime."
+  },
+  {
+   "en": "PURSUE",
+   "key": "",
+   "tr": "POURSUIVRE"
+  },
+  {
+   "en": "Patrolling the Commons.",
+   "key": "",
+   "tr": "En patrouille aux Communs."
+  },
+  {
+   "en": "Place the first charging station. Bots charge there and it fills a battery with EU. Couriers carry it to the till.",
+   "key": "",
+   "tr": "Placez la première station de recharge. Les bots s'y rechargent et elle remplit une batterie d'EU. Les coursiers les portent à la caisse."
+  },
+  {
+   "en": "Raise a Commons on grey rock. Same gate as Earth. The HUD calls it COMMONS.",
+   "key": "",
+   "tr": "Élevez des Communs sur la roche grise. Même étape que sur Terre. Le HUD les appelle COMMUNS."
+  },
+  {
+   "en": "Raise a Commons, then keep the till ahead of the fees.",
+   "key": "",
+   "tr": "Élevez des Communs, puis gardez la caisse au-dessus des frais."
+  },
+  {
+   "en": "Raise the Commons first. Everything else hangs off it. Place it, then post Build on the live order.",
+   "key": "",
+   "tr": "Élevez d'abord les Communs. Tout le reste en dépend. Placez-les, puis posez Construire sur l'ordre actif."
+  },
+  {
+   "en": "Raise the Commons first. The HUD calls it COMMONS.",
+   "key": "",
+   "tr": "Élevez d'abord les Communs. Le HUD les appelle COMMUNS."
+  },
+  {
+   "en": "Raise the Mars Commons. The HUD calls it COMMONS. Nothing else works until it stands.",
+   "key": "",
+   "tr": "Élevez les Communs de Mars. Le HUD les appelle COMMUNS. Rien d'autre ne marche tant qu'ils ne sont pas debout."
+  },
+  {
+   "en": "Stuck? Press {ToolFlag}, then {FlagBuild} (Build), and click open ground. Leave the bounty at 400 and watch the Engineer.",
+   "key": "",
+   "tr": "Bloqué ? Appuyez sur {ToolFlag}, puis {FlagBuild} (Construire), et cliquez en terrain dégagé. Laissez la prime à 400 et regardez l'Ingénieur."
+  },
+  {
+   "en": "Survey the red apron. Chart the packed dust where the Commons will sit.",
+   "key": "",
+   "tr": "Relevez le parvis rouge. Cartographiez la poussière tassée où se poseront les Communs."
+  },
+  {
+   "en": "The Commons stands. The charging stations fill their batteries. The hall has a charter.",
+   "key": "",
+   "tr": "Les Communs tiennent debout. Les stations de recharge remplissent leurs batteries. La maison a une charte."
+  },
+  {
+   "en": "The Engineer wants more. Click the Build pole to select it, then press {BountyUp} (or + on the flag panel) a few times.",
+   "key": "",
+   "tr": "L'Ingénieur en veut plus. Cliquez sur le mât Construire pour le sélectionner, puis appuyez sur {BountyUp} (ou + sur le panneau du fanion) quelques fois."
+  },
+  {
+   "en": "The meadow is empty. Raise a Commons. Nothing works until it stands.",
+   "key": "",
+   "tr": "La prairie est vide. Élevez des Communs. Rien ne marche tant qu'ils ne sont pas debout."
+  },
+  {
+   "en": "The orange disc is the claim. Raise a Commons on it first.",
+   "key": "",
+   "tr": "Le disque orange est la concession. Élevez-y d'abord des Communs."
+  },
+  {
+   "en": "Tutorial reset — Commons, then charging station, workshop, flag, bounty.",
+   "key": "",
+   "tr": "Tutoriel réinitialisé — Communs, puis station de recharge, atelier, fanion, prime."
+  },
+  {
+   "en": "Tutorial reset — workshop, Build at 400, raise the price, then Defend.",
+   "key": "",
+   "tr": "Tutoriel réinitialisé — atelier, Construire à 400, augmenter le prix, puis Défendre."
+  },
+  {
+   "en": "World held.",
+   "key": "",
+   "tr": "Monde suspendu."
+  },
+  {
+   "en": "{0} is down — build workshops, charging stations and shops anywhere nearby.",
+   "key": "",
+   "tr": "{0} est en place — construisez ateliers, stations de recharge et boutiques n'importe où à proximité."
+  },
+  {
+   "en": "{0} tempted: {1}",
+   "key": "",
+   "tr": "{0} tenté : {1}"
+  },
+  {
+   "en": "{0}: Cheap Explore. Forty EU and I'm gone.",
+   "key": "",
+   "tr": "{0} : Explorer pas cher. Quarante EU et je file."
+  },
   {
    "en": "BOUNTY FLAG",
    "key": "",

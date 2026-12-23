@@ -59,7 +59,7 @@ namespace SolarMajesty
             Object.Destroy(c.gameObject);
             _respawnAt.Add(_simTime + MajestyEconomy.CollectorRespawnSeconds);
             int back = Mathf.RoundToInt(MajestyEconomy.CollectorRespawnSeconds);
-            _loop.LogOverseer(Loc.F("The Commons sends another Haul in {0} s.", back));
+            _loop.LogOverseer(CivHomeCopy.NextHaul(_loop.Civ, back));
             // The English literal stays first: render_voices.py bakes RaiseAlert("key", "line") and the
             // voice bank finds the clip by that exact text. The translated copy is only shown.
             _loop.RaiseAlert("collector_killed", "Haul down on the road", AlertSeverity.Warning, at,

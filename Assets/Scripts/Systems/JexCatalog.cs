@@ -92,6 +92,16 @@ namespace SolarMajesty
         /// <summary><see cref="Line"/> in the current language, for display.</summary>
         public static string LineText(JexBeat beat) => Loc.S(Line(beat));
 
+        /// <summary>
+        /// Luna drop, shown. The baked clip stays keyed to <see cref="Line"/> ("Raise a Commons"),
+        /// because the home is already down and a named civ's home is not the Commons.
+        /// </summary>
+        public static string DropShown(CivModifiers civ) => UsesDropHome(civ)
+            ? Loc.F("New rock, same rules. The {0} is already down.", Loc.S(CivHomeCopy.HomeName(civ)))
+            : LineText(JexBeat.Drop);
+
+        private static bool UsesDropHome(CivModifiers civ) => !CivHomeCopy.UsesNeutralHome(civ);
+
         /// <summary><see cref="Say"/> in the current language, for display.</summary>
         public static string SayText(JexBeat beat) => Format(LineText(beat));
 
@@ -125,6 +135,15 @@ namespace SolarMajesty
                 return DemoSettings.MarsJexLessons;
             return DefaultTrainingWheels(body);
         }
+
+        /// <summary>
+        /// Jex's aside on a flag nobody took. The baked lesson line says "Post it at 400 first. If
+        /// Anvil walks past, raise the bounty", which only fits a Build flag at that price or under.
+        /// </summary>
+        public static JexBeat RefusedFlagBeat(bool wheels, FlagType type, float bounty) =>
+            wheels && type == FlagType.Build && bounty <= FirstHourTutorial.LessonBounty
+                ? JexBeat.GreedAsk
+                : JexBeat.Refusal;
 
         public static bool Allows(CelestialBodyId body, JexBeat beat)
         {

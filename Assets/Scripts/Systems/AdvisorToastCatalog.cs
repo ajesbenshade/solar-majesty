@@ -30,6 +30,9 @@ namespace SolarMajesty
 
         /// <summary>The line in the current language. <see cref="Line"/> stays English.</summary>
         public string LineText => Loc.S(Line);
+
+        /// <summary>The line in the current language, with {Home} filled for this colony.</summary>
+        public string LineFor(CivModifiers civ) => CivHomeCopy.FillHome(LineText, civ);
     }
 
     /// <summary>
@@ -55,9 +58,9 @@ namespace SolarMajesty
             new AdvisorToast("advisor.earth.survey_the_claim.post", FlagDecreeIds.EarthSurveyTheClaim, AdvisorFireWhen.Post,
                 "Chart the apron so we know where the orange disc ends and the meadow begins. Fog can wait. Guessing costs EU."),
             new AdvisorToast("advisor.earth.raise_the_commons.post", FlagDecreeIds.EarthRaiseTheCommons, AdvisorFireWhen.Post,
-                "Raise the Commons first. Everything else hangs off it. Place it, then post Build on the live order."),
+                "Raise the {Home} first. Everything else hangs off it. Then post Build on the live order."),
             new AdvisorToast("advisor.earth.dock_the_first_hab.post", FlagDecreeIds.EarthDockTheFirstHab, AdvisorFireWhen.Post,
-                "Place the first charging station. Bots charge there and it fills a battery with EU. Couriers carry it to the till."),
+                "Worker bots raise the first charging station while the yard is safe. Bots charge there and it fills a battery with EU. Couriers carry it to the till."),
             new AdvisorToast("advisor.earth.levy_the_meadow_farm.post", FlagDecreeIds.EarthLevyTheMeadowFarm, AdvisorFireWhen.Post,
                 "Run the meadow farm. It pays EU. Creepers will show up for it."),
             new AdvisorToast("advisor.earth.charter_the_hall.post", FlagDecreeIds.EarthCharterTheHall, AdvisorFireWhen.Post,
@@ -78,7 +81,7 @@ namespace SolarMajesty
             new AdvisorToast("advisor.luna.root_the_hopper_saboteurs.claim", FlagDecreeIds.LunaRootTheHopperSaboteurs, AdvisorFireWhen.Claim,
                 "Ash hoppers are on the charging stations. Post Clear Threat. Ask questions later."),
             new AdvisorToast("advisor.luna.raise_the_crater_commons.post", FlagDecreeIds.LunaRaiseTheCraterCommons, AdvisorFireWhen.Post,
-                "Raise a Commons on grey rock. Same gate as Earth. The HUD calls it COMMONS."),
+                "The {Home} is already down on the grey rock. Everything else goes up around it."),
             new AdvisorToast("advisor.luna.stake_the_far_rim.post", FlagDecreeIds.LunaStakeTheFarRim, AdvisorFireWhen.Post,
                 "Stake the far rim. Yard B is the cyan dot on the minimap. A courier claims it. Freight after."),
             new AdvisorToast("advisor.luna.fortify_the_perimeter.post", FlagDecreeIds.LunaFortifyThePerimeter, AdvisorFireWhen.Post,
@@ -87,9 +90,9 @@ namespace SolarMajesty
                 "Commission the Colony Lifter Mk II. It is 100 science and 1,100 EU, plus a pad you still have to weld."),
 
             new AdvisorToast("advisor.mars.survey_the_red_apron.post", FlagDecreeIds.MarsSurveyTheRedApron, AdvisorFireWhen.Post,
-                "Survey the red apron. Chart the packed dust where the Commons will sit."),
+                "Survey the red apron. Chart the packed dust around the {Home}."),
             new AdvisorToast("advisor.mars.raise_the_compact_seat.post", FlagDecreeIds.MarsRaiseTheCompactSeat, AdvisorFireWhen.Post,
-                "Raise the Mars Commons. The HUD calls it COMMONS. Nothing else works until it stands."),
+                "The {Home} is already down. Nothing else works until the yard grows around it."),
             new AdvisorToast("advisor.mars.string_the_solar_field.post", FlagDecreeIds.MarsStringTheSolarField, AdvisorFireWhen.Post,
                 "Lay out the solar field. It pays EU. Wisps will come for it."),
             new AdvisorToast("advisor.mars.hunt_the_wisps.post", FlagDecreeIds.MarsHuntTheWisps, AdvisorFireWhen.Post,
@@ -118,7 +121,7 @@ namespace SolarMajesty
             { FlagDecreeIds.LunaWeighTheFreeholdOre, "The ore is on the books. Couriers will haul the EU." },
             { FlagDecreeIds.LunaWardTheWeighStation, "Rim took the watch. The mines keep paying." },
             { FlagDecreeIds.LunaRootTheHopperSaboteurs, "Aegis accepted the warrant. The hoppers did not." },
-            { FlagDecreeIds.LunaRaiseTheCraterCommons, "Anvil will weld a crater Commons if the EU is honest." },
+            { FlagDecreeIds.LunaRaiseTheCraterCommons, "Anvil will weld the crater home if the EU is honest." },
             { FlagDecreeIds.LunaStakeTheFarRim, "A courier took Yard B. They already said freight after. Believe them." },
             { FlagDecreeIds.LunaFortifyThePerimeter, "Anvil fortifies. Aegis will pretend it was their idea." },
             { FlagDecreeIds.LunaCommissionTheMarsShip, "The lab ate the sample. The pad will eat Anvil’s afternoon." },
@@ -135,15 +138,15 @@ namespace SolarMajesty
         private static readonly Dictionary<string, AdvisorToast> Travel = new Dictionary<string, AdvisorToast>
         {
             { TravelEarthEmptyDrop, new AdvisorToast(TravelEarthEmptyDrop, null, AdvisorFireWhen.Travel,
-                "The meadow is empty. Raise a Commons. Nothing works until it stands.") },
+                "The meadow is empty. Raise the {Home}. Nothing works until it stands.") },
             { TravelEarthToLuna, new AdvisorToast(TravelEarthToLuna, null, AdvisorFireWhen.Travel,
                 "Earth holds. The Colony Lifter is on the pad. Next stop: Luna.") },
             { TravelLunaArrival, new AdvisorToast(TravelLunaArrival, null, AdvisorFireWhen.Travel,
-                "Luna insertion. Grey rock, thin margins. Raise a Commons first.") },
+                "Luna insertion. Grey rock, thin margins. The {Home} is already down.") },
             { TravelLunaToMars, new AdvisorToast(TravelLunaToMars, null, AdvisorFireWhen.Travel,
                 "Luna holds. The Colony Lifter Mk II is staged. Next stop: Mars.") },
             { TravelMarsArrival, new AdvisorToast(TravelMarsArrival, null, AdvisorFireWhen.Travel,
-                "Mars descent. Dust wisps raid the solar farms. Raise the Commons first.") },
+                "Mars descent. Dust wisps raid the solar farms. The {Home} is already down.") },
             { TravelMarsToBelt, new AdvisorToast(TravelMarsToBelt, null, AdvisorFireWhen.Travel,
                 "Mars holds. The Colony Lifter Mk III is on the pad. Earth, Luna and Mars are done.") },
             { LessonEarthGreedBuild, new AdvisorToast(LessonEarthGreedBuild, null, AdvisorFireWhen.Post,

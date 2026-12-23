@@ -8,10 +8,12 @@ namespace SolarMajesty
     {
         // Key names come from the live bindings: {GameAction} tokens are filled by KeyHints.
         public static string PlaceWorkshop => KeyHints.Fill(Loc.S(PlaceWorkshopText));
-        public static string PostCheapBuild => KeyHints.Fill(Loc.S(PostCheapBuildText));
+        public static string PostCheapBuild => FirstHourTutorial.FillLesson(Loc.S(PostCheapBuildText));
         public static string RaiseBuildPrice => KeyHints.Fill(Loc.S(RaiseBuildPriceText));
         public static string PostDefend => KeyHints.Fill(Loc.S(PostDefendText));
         public static string BountyNeedsPole => KeyHints.Fill(Loc.S(BountyNeedsPoleText));
+        /// <summary>Added to the lesson bar while the world is held: nothing it asks for can happen until it runs.</summary>
+        public static string WorldHeld => KeyHints.Fill(Loc.S(WorldHeldText));
 
         private const string PlaceWorkshopText =
             "Stuck? Press {ToolBuild}, then {BuildSlot1}, and click open ground near the Commons to place the Engineer workshop.";
@@ -20,11 +22,13 @@ namespace SolarMajesty
         public const string WorkshopHireShort =
             "The workshop is done, but hiring its Engineer costs EU. Courier bots are hauling it to the till.";
         private const string PostCheapBuildText =
-            "Stuck? Press {ToolFlag}, then {FlagBuild} (Build), and click open ground. Leave the bounty at 400 and watch the Engineer.";
+            "Stuck? Press {ToolFlag}, then {FlagBuild} (Build), and click open ground. Leave the bounty at {Bounty} and watch the Engineer.";
         private const string RaiseBuildPriceText =
-            "The Engineer wants more. Click the Build pole to select it, then press {BountyUp} (or + on the flag panel) a few times.";
+            "The Engineer wants more. Click the Build pole to select it, then press {BountyUp} (or + on the flag panel) until the pole says tempted.";
         private const string PostDefendText =
             "Stuck? Press {ToolFlag}, then {FlagDefend} (Defend), and click on the soil creeper by the yard.";
+        private const string WorldHeldText =
+            "The world is held. Press {TogglePause} to resume.";
         private const string BountyNeedsPoleText =
             "{BountyUp} and {BountyDown} change a flag's bounty. Click a flag pole first. Speed is {SpeedDown} and {SpeedUp}.";
 

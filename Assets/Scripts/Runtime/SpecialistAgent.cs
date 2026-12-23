@@ -195,6 +195,21 @@ namespace SolarMajesty
         }
         public SpecialistAction CurrentAction => _lastDecision.Action;
         public FlagHandle ActiveFlag => _activeFlag;
+        /// <summary>At the pole and working (or fighting for) its flag, not still on the way there.</summary>
+        public bool IsWorkingFlag => BotIntent.AtWork(CurrentAction, _status);
+        /// <summary>The flag this bot would accept but has not chosen, or null. Set by <see cref="GameLoop.RefreshFlagInterest"/>.</summary>
+        public FlagHandle TemptedFlag => ReferenceEquals(_temptedFlag, _activeFlag) ? null : _temptedFlag;
+        private FlagHandle _temptedFlag;
+        private float _temptedScore;
+
+        /// <summary>Keep the flag this bot scores highest among those it has not chosen. Null starts a new round.</summary>
+        internal void NoteTempted(FlagHandle flag, float score)
+        {
+            if (flag != null && _temptedFlag != null && score <= _temptedScore) return;
+            _temptedFlag = flag;
+            _temptedScore = score;
+        }
+
         public float BodyDanger => bodyDanger;
         public bool IsIncapacitated => _incapacitated;
         public bool IsScrapped => _scrapped;
@@ -723,6 +738,31 @@ namespace SolarMajesty
             SetSelected(false);
         }
 
+        private const float PickCentre = 1f;
+        private const float PickHeight = 2.4f;
+        private const float PickRadius = 0.85f;
+
+        /// <summary>
+        /// The pick capsule as the camera sees it this frame, from the live transform. The collider
+        /// below only catches up on the next physics step, which a slow or held world delays.
+        /// </summary>
+        internal UnitPick.Body PickBody(Camera cam)
+        {
+            float scale = transform.lossyScale.y;
+            Vector3 centre = transform.position + Vector3.up * (PickCentre * scale);
+            Vector3 half = Vector3.up * ((PickHeight * 0.5f - PickRadius) * scale);
+            Vector3 mid = cam.WorldToScreenPoint(centre);
+            if (mid.z <= 0f) return default; // behind the camera
+            Vector3 side = cam.WorldToScreenPoint(centre + cam.transform.right * (PickRadius * scale));
+            return new UnitPick.Body
+            {
+                Low = cam.WorldToScreenPoint(centre - half),
+                High = cam.WorldToScreenPoint(centre + half),
+                Radius = Vector2.Distance(mid, side),
+                Depth = mid.z - PickRadius * scale
+            };
+        }
+
         /// <summary>
         /// Dedicated pick volume — FBX imports strip colliders, and child meshes are unreliable to click.
         /// </summary>
@@ -737,13 +777,13 @@ namespace SolarMajesty
 
             var proxy = new GameObject("SelectProxy");
             proxy.transform.SetParent(transform, false);
-            proxy.transform.localPosition = new Vector3(0f, 1.0f, 0f);
+            proxy.transform.localPosition = new Vector3(0f, PickCentre, 0f);
             proxy.layer = gameObject.layer;
 
             var cap = proxy.AddComponent<CapsuleCollider>();
             cap.center = Vector3.zero;
-            cap.height = 2.4f;
-            cap.radius = 0.85f;
+            cap.height = PickHeight;
+            cap.radius = PickRadius;
             cap.isTrigger = false;
             cap.direction = 1; // Y-axis
         }
@@ -1234,7 +1274,8 @@ namespace SolarMajesty
                 return;
             _claimAnnounced = flag;
             _claimAnnouncedAt = Time.time;
-            _loop?.LogOverseer(SpecialistFlavor.ClaimLine(data.displayName, data.specialistClass, flag.Data.flagType));
+            _loop?.LogOverseer(SpecialistFlavor.ClaimLine(
+                data.displayName, data.specialistClass, flag.Data.flagType, FlagBountySync.Amount(flag)));
             _loop?.NotifyFlagClaimed(flag);
         }
 

@@ -456,14 +456,14 @@ namespace SolarMajesty
 
             int step = GamepadMath.SpeedStep(
                 GamepadInput.Pressed(GamepadInput.ButtonLB), GamepadInput.Pressed(GamepadInput.ButtonRB));
-            bool hold = GamepadInput.Pressed(GamepadInput.ButtonX);
-            if (step != 0 || hold)
+            if (step != 0)
             {
                 if (step > 0) SimSpeed.Faster();
-                else if (step < 0) SimSpeed.Slower();
-                else SimSpeed.TogglePause();
+                else SimSpeed.Slower();
                 loop.OnSpeedChanged();
             }
+            else if (GamepadInput.Pressed(GamepadInput.ButtonX))
+                loop.PressHoldKey(); // X is on the story card's CONTINUE button too
 
             if (GamepadInput.Pressed(GamepadInput.ButtonY) && _hud != null)
                 _hud.ToggleTechPanel();

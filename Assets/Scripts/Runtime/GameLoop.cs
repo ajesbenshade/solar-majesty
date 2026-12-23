@@ -605,6 +605,7 @@ namespace SolarMajesty
             ModularBuildingFactory.BindCiv(_civ);
             if (Economy != null) Economy.Civ = _civ;
             if (Placer != null) Placer.Civ = _civ;
+            if (Settlement != null) Settlement.Civ = _civ;
             // The roster resolves again from the new civ on the next spawn and ability read.
             // Copies already handed to live bots are left alive (they still point at them).
             _civUnitData.Clear();
@@ -760,6 +761,23 @@ namespace SolarMajesty
             return true;
         }
 
+        /// <summary>
+        /// Luna drop. The voice clip stays on the baked English; a named civ reads its own home,
+        /// which is already standing.
+        /// </summary>
+        private bool TryJexDrop()
+        {
+            if (StillCaptureHold.Active) return false;
+            bool wheels = JexAdvisor.TrainingWheels(celestialBody);
+            if (!_jex.TrySpeak(JexBeat.Drop, wheels, true)) return false;
+            string spoken = JexCatalog.Say(JexBeat.Drop);
+            if (CivHomeCopy.UsesNeutralHome(_civ))
+                LogOverseerScript(spoken, 6.2f);
+            else
+                LogOverseer(JexCatalog.Format(JexCatalog.DropShown(_civ)), spoken, 6.2f);
+            return true;
+        }
+
         private void TickJex()
         {
             if (StillCaptureHold.Active) return;
@@ -910,7 +928,7 @@ namespace SolarMajesty
         {
             if (_radWarned) return;
             _radWarned = true;
-            LogOverseer(Loc.S("Radiation outside the Commons — robots take damage far from campus."));
+            LogOverseer(CivHomeCopy.Radiation(_civ));
         }
 
         /// <summary>HUD helper for hold timer display.</summary>
@@ -1552,8 +1570,8 @@ namespace SolarMajesty
             _tutorialPestSpawned = false;
             _overseerHud?.Notify(
                 DemoSettings.FirstHourDemo
-                    ? Loc.S("Tutorial reset — workshop, Build at 400, raise the price, then Defend.")
-                    : Loc.S("Tutorial reset — Commons, then charging station, workshop, flag, bounty."),
+                    ? Loc.F("Tutorial reset — workshop, Build at {0}, raise the price, then Defend.", FirstHourTutorial.LessonBounty)
+                    : Loc.S("Tutorial reset — home, collectors, charging stations, workshop, flag, bounty."),
                 4f);
         }
 
@@ -1585,6 +1603,7 @@ namespace SolarMajesty
             Stats.FlagsCancelled++;
             if (Economy != null)
                 Economy.MatchReserved(FlagBountySync.Sum(Flags.Flags));
+            RefreshFlagInterest(); // the timer that drops a gone flag does not run while the world is held
             _overseerHud?.Notify(refund > 0 ? Loc.F("Flag cancelled — {0} EU returned.", refund) : Loc.S("Flag cancelled."), 2.4f);
             Debug.Log("[Flags] Cancelled — metals refunded.");
         }
@@ -1612,16 +1631,11 @@ namespace SolarMajesty
                      NarrativeBeatTracker.TryResolvePosted(handle, celestialBody, CurrentNarrativeHint(), out var decree) &&
                      _narrative.TryTakePostToast(decree.Id, out var toast))
             {
-                LogOverseer(toast.LineText, 6.5f);
+                LogOverseer(toast.LineFor(_civ), 6.5f);
             }
 
-            if (handle.InterestCount <= 0)
-            {
-                if (wheels)
-                    TryJex(JexBeat.GreedAsk);
-                else
-                    TryJex(JexBeat.Refusal);
-            }
+            if (handle.InterestCount <= 0 && handle.Data != null)
+                TryJex(JexAdvisor.RefusedFlagBeat(wheels, handle.Data.flagType, handle.CurrentBounty));
 
             string interest = InterestLine(handle);
             if (!string.IsNullOrEmpty(interest))
@@ -1662,9 +1676,9 @@ namespace SolarMajesty
                 return;
             _narrative.NoteClaimed(decree.Id);
             if (_narrative.TryTakeClaimToast(decree.Id, out var toast))
-                LogOverseer(toast.LineText, 6.5f);
+                LogOverseer(toast.LineFor(_civ), 6.5f);
             if (_narrative.TryTakeClaimAside(decree.Id, out string aside))
-                Log.Push(aside);
+                Log.Push(Loc.S(aside));
         }
 
         public void NotifyFlagCompleted(FlagHandle handle)
@@ -1695,9 +1709,8 @@ namespace SolarMajesty
         {
             if (_agents.Count == 0)
                 return Loc.S("Flag posted — fabricate a workshop robot before anyone can take it.");
-            if (handle.InterestCount <= 0)
-                return handle.InterestLabel;
-            return Loc.F("{0} tempted: {1}", handle.InterestCount, handle.InterestLabel);
+            string flag = handle.Data != null ? Loc.S(handle.Data.displayName) : null;
+            return BotIntent.FlagLogLine(flag, handle.InterestLabel);
         }
 
         private void EnsureNarrative()
@@ -1788,7 +1801,7 @@ namespace SolarMajesty
             // Continue/Load rebuilds the narrative tracker, so a first-run key would
             // speak again. The loaded campus is the source of truth, not that fresh tracker.
             var loaded = CurrentNarrativeHint();
-            if (announce && celestialBody == CelestialBodyId.Luna && TryJex(JexBeat.Drop))
+            if (announce && celestialBody == CelestialBodyId.Luna && TryJexDrop())
             {
                 // Luna training-wheels drop. W2 arrival copy stays in the catalog.
             }
@@ -1797,7 +1810,7 @@ namespace SolarMajesty
                      AdvisorArrival.ShouldSpeak(travelKey, loaded.HasCommons) &&
                      _narrative.TryTakeTravelToast(travelKey, out var toast))
             {
-                LogOverseer(toast.LineText, 6.8f);
+                LogOverseer(toast.LineFor(_civ), 6.8f);
             }
         }
 
@@ -1821,6 +1834,26 @@ namespace SolarMajesty
             return false;
         }
 
+        /// <summary>
+        /// The hold key (Space, or X on a controller). While a story card is up the press closes that
+        /// one card and stops there; it used to close the card and freeze the world behind it.
+        /// </summary>
+        public void PressHoldKey()
+        {
+            switch (SessionHotkeys.OnHoldKey(_victoryHold, TryPeekCutscene(out _)))
+            {
+                case SessionHotkeys.HoldKeyAction.DismissCard:
+                    DismissCutscene();
+                    // Continue opens held. The card covered that notice, so say it again.
+                    if (SimSpeed.IsPaused) LogOverseer(SessionHotkeys.SpeedLine(true, null));
+                    break;
+                case SessionHotkeys.HoldKeyAction.ToggleHold:
+                    SimSpeed.TogglePause();
+                    OnSpeedChanged();
+                    break;
+            }
+        }
+
         public void DismissCutscene()
         {
             EnsureNarrative();
@@ -1839,16 +1872,22 @@ namespace SolarMajesty
             RefreshFlagInterest();
         }
 
+        /// <summary>
+        /// Who has chosen each flag and who is only tempted by it, for the pole, the flag log and the
+        /// bot card (<see cref="BotIntent"/>). <see cref="FlagHandle.InterestCount"/> counts both.
+        /// </summary>
         public void RefreshFlagInterest()
         {
             if (Flags == null || Brain == null) return;
             var flags = Flags.Flags;
+            for (int a = 0; a < _agents.Count; a++)
+                _agents[a]?.NoteTempted(null, 0f);
             for (int i = 0; i < flags.Count; i++)
             {
                 var flag = flags[i];
                 if (flag == null) continue;
-                int n = 0;
-                string names = "";
+                int tempted = 0, elsewhere = 0, taken = 0;
+                string temptedNames = "", takenNames = "";
                 SpecialistAgent nearestMatch = null;
                 float nearestMatchD = 999f;
                 float bestPref = -1f;
@@ -1856,13 +1895,17 @@ namespace SolarMajesty
                 {
                     var agent = _agents[a];
                     if (agent == null || agent.IsIncapacitated || agent.Data == null) continue;
-                    if (Brain.WouldTakeFlag(agent.PeekContext(), flag, agent.BodyDanger, out _))
+                    if (agent.IsClaiming && ReferenceEquals(agent.ActiveFlag, flag))
                     {
-                        n++;
-                        string label = ColonyStructure.ClassLabel(agent.Data.specialistClass);
-                        if (names.Length == 0) names = label;
-                        else if (names.IndexOf(label, System.StringComparison.Ordinal) < 0)
-                            names += " · " + label;
+                        taken++;
+                        AddClassName(ref takenNames, agent);
+                    }
+                    else if (Brain.WouldTakeFlag(agent.PeekContext(), flag, agent.BodyDanger, out float score))
+                    {
+                        tempted++;
+                        if (agent.IsClaiming) elsewhere++;
+                        AddClassName(ref temptedNames, agent);
+                        agent.NoteTempted(flag, score);
                     }
 
                     float pref = agent.Data.GetPreference(flag.Data != null ? flag.Data.flagType : FlagType.Explore);
@@ -1874,14 +1917,18 @@ namespace SolarMajesty
                         nearestMatch = agent;
                     }
                 }
-                flag.InterestCount = n;
-                if (n > 0)
-                    flag.InterestLabel = Loc.F("{0} tempted · {1}", n, names);
-                else if (_agents.Count == 0)
-                    flag.InterestLabel = Loc.S("no robots yet");
-                else
-                    flag.InterestLabel = RefusalSubtitle(flag, nearestMatch);
+                flag.InterestCount = taken + tempted;
+                flag.InterestLabel = BotIntent.FlagLine(takenNames, tempted, temptedNames, elsewhere)
+                    ?? (_agents.Count == 0 ? Loc.S("no robots yet") : RefusalSubtitle(flag, nearestMatch));
             }
+        }
+
+        private static void AddClassName(ref string names, SpecialistAgent agent)
+        {
+            string label = ColonyStructure.ClassLabel(agent.Data.specialistClass);
+            if (names.Length == 0) names = label;
+            else if (names.IndexOf(label, System.StringComparison.Ordinal) < 0)
+                names += " · " + label;
         }
 
         private string RefusalSubtitle(FlagHandle flag, SpecialistAgent agent)
@@ -2106,11 +2153,6 @@ namespace SolarMajesty
             HasBuildFlag(tempted: true) &&
             !HasBuildFlag(tempted: false);
 
-        public bool TutorialWantsPriceLesson =>
-            DemoSettings.FirstHourDemo
-                ? TutorialStep == 2 && HasBuildFlag(tempted: false) && !HasBuildFlag(tempted: true)
-                : TutorialStep == 5 && Flags != null && Flags.Flags.Count > 0 && !AnyRobotTempted();
-
         private void AdvanceTutorial()
         {
             int from = TutorialStep;
@@ -2210,11 +2252,13 @@ namespace SolarMajesty
             if (_overseerHud != null && _overseerHud.PointerBlocksWorld) return;
             if (mainCamera == null || Flags == null) return;
 
+            // The bot working a flag stands on its pole, and right-click means nothing on a bot, so it
+            // must not shield the flag from its own cancel.
             Ray ray = mainCamera.ScreenPointToRay(Input.mousePosition);
-            if (!Physics.Raycast(ray, out RaycastHit hit, 400f)) return;
-            var marker = hit.collider.GetComponentInParent<FlagMarker>();
-            if (marker != null && marker.Handle != null)
-                CancelFlag(marker.Handle);
+            FlagHandle flag = FlagMarker.UnderRay(ray, labels: true, throughBots: true, out _)
+                ?? FlagMarker.LabelAtScreen(Input.mousePosition);
+            if (flag != null)
+                CancelFlag(flag);
         }
 
         /// <summary>
@@ -2535,9 +2579,9 @@ namespace SolarMajesty
 
             if (data.category == BuildingCategory.Commons)
             {
-                if (hasCommons) return Loc.S("Colony Commons is already standing.");
+                if (hasCommons) return CivHomeCopy.AlreadyStanding(_civ);
                 if (Placer == null || !Placer.OverlapsSoftClaim(cell, data.footprintWidth, data.footprintHeight))
-                    return Loc.S("Place Colony Commons on the landing site.");
+                    return CivHomeCopy.PlaceOnSite(_civ);
                 return null;
             }
 
@@ -2545,7 +2589,7 @@ namespace SolarMajesty
                 return null;
 
             if (!hasCommons)
-                return Loc.S("Raise Colony Commons first.");
+                return CivHomeCopy.RaiseFirst(_civ);
 
             if (!IsBuildingUnlocked(data.category))
                 return Loc.S("That building needs research first.");
@@ -2783,11 +2827,18 @@ namespace SolarMajesty
         private void HandleSpeedHotkeys()
         {
             if (_victoryHold) return;
+            // A card's CONTINUE key answers even while a text box has focus, like the other banner prompts.
+            bool holdKey = TryPeekCutscene(out _)
+                ? InputBindings.DownEvenWhileTyping(GameAction.TogglePause)
+                : InputBindings.Down(GameAction.TogglePause);
+            if (holdKey)
+            {
+                PressHoldKey();
+                return;
+            }
             if (InputBindings.TextEntryActive) return; // typing flag orders
 
-            if (InputBindings.Down(GameAction.TogglePause))
-                SimSpeed.TogglePause();
-            else if (InputBindings.Down(GameAction.SpeedUp))
+            if (InputBindings.Down(GameAction.SpeedUp))
                 SimSpeed.Faster();
             else if (InputBindings.Down(GameAction.SpeedDown))
                 SimSpeed.Slower();
@@ -2801,7 +2852,7 @@ namespace SolarMajesty
         public void OnSpeedChanged()
         {
             ApplySimSpeed();
-            LogOverseer(SimSpeed.IsPaused ? Loc.S("World held.") : Loc.F("Speed {0}.", SimSpeed.Label));
+            LogOverseer(SessionHotkeys.SpeedLine(SimSpeed.IsPaused, SimSpeed.Label));
             PlaytestTelemetry.Record("speed_change", "speed", SimSpeed.Label);
         }
 
@@ -3042,7 +3093,7 @@ namespace SolarMajesty
             float resupply = economyTuning.resupplyBaseSeconds * (_body != null ? Mathf.Max(0.4f, _body.ResupplyIntervalScale) : 1f);
             int fee = _body != null ? Mathf.Max(0, _body.ResupplyDockFee) : 0;
             Economy.ConfigureResupply(resupply, fee);
-            Settlement = new Settlement(Resources);
+            Settlement = new Settlement(Resources) { Civ = _civ };
             if (_body != null)
                 Settlement.SetBodyYield(_body.MineYieldScale);
             // Rebind after Settlement exists (constructor order).
@@ -3108,7 +3159,7 @@ namespace SolarMajesty
                 EnsureNarrative();
                 _narrative.NoteCompleted(FlagDecreeIds.EarthCharterTheHall);
                 if (_narrative.TryTakeCompleteToast(AdvisorToastCatalog.CompleteCharterTheHall, out var charterToast))
-                    Log.Push(charterToast.LineText);
+                    Log.Push(charterToast.LineFor(_civ));
                 SyncNarrativeCivic();
             }
             else if (id == TechId.HarvestDoctrine)
@@ -3219,7 +3270,7 @@ namespace SolarMajesty
                 if (!string.IsNullOrEmpty(completeKey) &&
                     _narrative.TryTakeCompleteToast(completeKey, out var stagedToast))
                 {
-                    Log.Push(stagedToast.LineText);
+                    Log.Push(stagedToast.LineFor(_civ));
                 }
                 SyncNarrativeCivic();
             }
@@ -3762,32 +3813,42 @@ namespace SolarMajesty
         private void HandleSelection()
         {
             WorldClickUsedBySelection = false;
-            if (!IsPlaying) return;
+            if (!IsPlaying || mainCamera == null) return;
             // An armed orbital power fires at whatever is under the cursor instead of selecting it.
             if (activeTool == OverseerTool.Orbital && _orbitalInput != null && _orbitalInput.Selected.HasValue)
                 return;
+
+            bool blocked = (_isoCam != null && _isoCam.SuppressWorldClick) ||
+                           (_overseerHud != null && _overseerHud.PointerBlocksWorld);
+            // Remember the bot under the press: by the release a walking bot has left the cursor.
+            if (Input.GetMouseButtonDown(0))
+            {
+                _pressPoint = Input.mousePosition;
+                _pressedBot = blocked ? null : PickBotUnderCursor();
+            }
             if (!Input.GetMouseButtonUp(0)) return;
-            if (_isoCam != null && _isoCam.SuppressWorldClick) return;
-            if (_overseerHud != null && _overseerHud.PointerBlocksWorld) return;
-            if (mainCamera == null) return;
+            SpecialistAgent pressed = _pressedBot;
+            _pressedBot = null;
+            if (blocked) return;
 
             bool additive = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
 
-            // A direct hit on the pole wins over a hero standing next to it, so +/- can still
-            // reach that bounty. A direct hit on the hero still selects the hero.
-            FlagHandle directFlag = PickPostedFlagUnderCursor(cellSnap: false);
-            if (directFlag != null)
-            {
-                SelectPostedFlag(directFlag);
-                return;
-            }
-
-            SpecialistAgent best = PickAgentUnderCursor();
+            bool keepsPress = pressed != null && _agents.Contains(pressed) &&
+                              UnitPick.SameSpot(_pressPoint, Input.mousePosition, UnityEngine.Screen.height);
+            SpecialistAgent best = keepsPress ? pressed : PickBotUnderCursor();
             if (best != null)
             {
                 if (additive) ToggleSelect(best);
                 else SelectOnly(best);
                 WorldClickUsedBySelection = true;
+                return;
+            }
+
+            // No bot wants the click: the pole, or the floating label above it, so +/- can reach that bounty.
+            FlagHandle directFlag = PickPostedFlagUnderCursor(cellSnap: false);
+            if (directFlag != null)
+            {
+                SelectPostedFlag(directFlag);
                 return;
             }
 
@@ -3846,25 +3907,28 @@ namespace SolarMajesty
             return FlagClick.FindOnPole(Flags.Flags, ground);
         }
 
-        private ColonyStructure PickStructureUnderCursor()
+        /// <summary>The nearest live building the ray hits, with the point it hits.</summary>
+        private static ColonyStructure StructureUnderRay(Ray ray, out Vector3 point)
         {
-            Ray ray = mainCamera.ScreenPointToRay(Input.mousePosition);
+            point = default;
             var hits = Physics.RaycastAll(ray, 500f, ~0, QueryTriggerInteraction.Ignore);
             ColonyStructure best = null;
             float bestDist = float.MaxValue;
             for (int i = 0; i < hits.Length; i++)
             {
-                var st = hits[i].collider != null
-                    ? hits[i].collider.GetComponentInParent<ColonyStructure>()
-                    : null;
+                if (hits[i].collider == null || hits[i].distance >= bestDist) continue;
+                var st = hits[i].collider.GetComponentInParent<ColonyStructure>();
                 if (st == null || !st.IsAlive) continue;
-                if (hits[i].distance < bestDist)
-                {
-                    bestDist = hits[i].distance;
-                    best = st;
-                }
+                bestDist = hits[i].distance;
+                best = st;
+                point = hits[i].point;
             }
+            return best;
+        }
 
+        private ColonyStructure PickStructureUnderCursor()
+        {
+            ColonyStructure best = StructureUnderRay(mainCamera.ScreenPointToRay(Input.mousePosition), out _);
             if (best != null) return best;
             if (_isoCam == null || !_isoCam.TryGetMouseGroundPoint(out Vector3 ground))
                 return null;
@@ -3890,50 +3954,38 @@ namespace SolarMajesty
             return best;
         }
 
-        private SpecialistAgent PickAgentUnderCursor()
+        private Vector2 _pressPoint;
+        private SpecialistAgent _pressedBot;
+        private readonly List<UnitPick.Body> _pickBodies = new List<UnitPick.Body>(16);
+
+        /// <summary>
+        /// The bot a click here means, or null. Walking bots are matched on screen
+        /// (<see cref="UnitPick"/>); only the poles and buildings that may outrank one use a ray.
+        /// With a flag or a building in hand only the body itself counts, so a near miss still places.
+        /// </summary>
+        private SpecialistAgent PickBotUnderCursor()
         {
-            Ray ray = mainCamera.ScreenPointToRay(Input.mousePosition);
-            var hits = Physics.RaycastAll(ray, 500f, ~0, QueryTriggerInteraction.Ignore);
-            SpecialistAgent best = null;
-            float bestDist = float.MaxValue;
-            for (int i = 0; i < hits.Length; i++)
-            {
-                var agent = hits[i].collider != null
-                    ? hits[i].collider.GetComponentInParent<SpecialistAgent>()
-                    : null;
-                if (agent == null || !_agents.Contains(agent)) continue;
-                if (hits[i].distance < bestDist)
-                {
-                    bestDist = hits[i].distance;
-                    best = agent;
-                }
-            }
-
-            if (best != null) return best;
-
-            // Proximity fallback — works even if colliders were stripped mid-frame.
-            if (_isoCam == null || !_isoCam.TryGetMouseGroundPoint(out Vector3 ground))
-                return null;
-
-            const float pickRadius = 1.75f;
-            float bestSq = pickRadius * pickRadius;
+            _pickBodies.Clear();
             for (int i = 0; i < _agents.Count; i++)
-            {
-                var a = _agents[i];
-                if (a == null) continue;
-                Vector3 p = a.transform.position;
-                float dx = p.x - ground.x;
-                float dz = p.z - ground.z;
-                float dSq = dx * dx + dz * dz;
-                if (dSq < bestSq)
-                {
-                    bestSq = dSq;
-                    best = a;
-                }
-            }
+                _pickBodies.Add(_agents[i] != null ? _agents[i].PickBody(mainCamera) : default);
 
-            return best;
+            Vector2 cursor = Input.mousePosition;
+            bool placing = activeTool == OverseerTool.Build || activeTool == OverseerTool.Flag;
+            float slack = placing ? 0f : UnitPick.Slack(UnityEngine.Screen.height);
+            int hit = UnitPick.Nearest(_pickBodies, cursor, slack, out bool direct);
+            if (hit < 0) return null;
+
+            Ray ray = mainCamera.ScreenPointToRay(cursor);
+            float poleDepth = FlagMarker.UnderRay(ray, labels: false, throughBots: true, out Vector3 pole) != null
+                ? ScreenDepth(pole)
+                : UnitPick.Nothing;
+            float buildingDepth = !direct && StructureUnderRay(ray, out Vector3 wall) != null
+                ? ScreenDepth(wall)
+                : UnitPick.Nothing;
+            return UnitPick.Wins(direct, _pickBodies[hit].Depth, poleDepth, buildingDepth) ? _agents[hit] : null;
         }
+
+        private float ScreenDepth(Vector3 world) => mainCamera.WorldToScreenPoint(world).z;
 
         private SpecialistAgent SpawnOne(SpecialistData data, Vector3 pos, Color tint)
         {
@@ -4946,7 +4998,7 @@ namespace SolarMajesty
             if (_body == null) return Loc.S("Ash hoppers on the charging stations — post Clear Threat.");
             switch (_body.Id)
             {
-                case CelestialBodyId.Mars: return Loc.S("Dust hoppers at the Commons — post Clear Threat.");
+                case CelestialBodyId.Mars: return CivHomeCopy.DustHoppers(_civ);
                 case CelestialBodyId.Belt: return Loc.S("Shard hoppers on the Commons — post Clear Threat.");
                 default: return Loc.S("Ash hoppers on the charging stations — post Clear Threat.");
             }
@@ -7388,13 +7440,15 @@ namespace SolarMajesty
             SelectedStructure?.SetPreferredClass(cls);
         }
 
-        public void PostAttractFlagOnSelected()
+        /// <summary>The flag FLAG HERE posts on this building: what its bot class likes, or Extract on farms and mines.</summary>
+        public FlagData AttractFlagFor(ColonyStructure st)
         {
-            var st = SelectedStructure;
-            if (st == null || _flagInput == null) return;
+            if (st == null) return null;
+            if (st.Category == BuildingCategory.Farm || st.Category == BuildingCategory.Mine ||
+                st.Category == BuildingCategory.RegolithCamp)
+                return extractFlagData;
             SpecialistClass cls = st.HasPreferredClass ? st.PreferredClass : SpecialistClass.ScoutDrone;
-            FlagType type = ColonyStructure.AttractFlagFor(cls);
-            FlagData data = type switch
+            return ColonyStructure.AttractFlagFor(cls) switch
             {
                 FlagType.Build => buildFlagData,
                 FlagType.DefendArea => defendFlagData,
@@ -7403,12 +7457,23 @@ namespace SolarMajesty
                 FlagType.ResearchSite => researchSiteFlagData,
                 _ => exploreFlagData
             };
-            if (st.Category == BuildingCategory.Farm || st.Category == BuildingCategory.Mine ||
-                st.Category == BuildingCategory.RegolithCamp)
-                data = extractFlagData;
-            if (data == null) return;
-            float bounty = _flagInput.Bounty >= MajestyEconomy.FlagMinBounty ? _flagInput.Bounty : data.defaultBounty;
-            _flagInput.PostFlagAt(data, st.WorldPosition, bounty);
+        }
+
+        /// <summary>What FLAG HERE will hold from the till: the next-post bounty, on that flag kind.</summary>
+        public int AttractFlagCost(ColonyStructure st) =>
+            _flagInput != null ? FlagBountySync.PostCost(AttractFlagFor(st), _flagInput.Bounty) : 0;
+
+        public void PostAttractFlagOnSelected()
+        {
+            var st = SelectedStructure;
+            FlagData data = AttractFlagFor(st);
+            if (data == null || _flagInput == null) return;
+            int cost = AttractFlagCost(st);
+            if (_flagInput.PostFlagAt(data, st.WorldPosition, cost) == null)
+            {
+                _flagInput.ReportRefused(data, cost);
+                return;
+            }
             DemoVfx.ClaimRing(st.WorldPosition, new Color(1f, 0.85f, 0.2f));
         }
 

@@ -87,17 +87,31 @@ namespace SolarMajesty
         /// The flag under the cursor when the closest hit belongs to a pole.
         /// A closer building or the ground hides the pole.
         /// </summary>
-        public static FlagHandle ClosestUnderRay(Ray ray, float maxDistance = 500f)
+        public static FlagHandle ClosestUnderRay(Ray ray) => UnderRay(ray, labels: true, throughBots: false, out _);
+
+        /// <summary>
+        /// <see cref="ClosestUnderRay"/>, choosing what counts. The floating label is much wider than
+        /// its pole and hangs over the bot working there, so bot picking leaves it out.
+        /// </summary>
+        /// <param name="labels">Whether a hit on the floating label counts as the flag.</param>
+        /// <param name="throughBots">Whether a bot in front of the pole is ignored instead of hiding it.</param>
+        /// <param name="point">Where the ray meets the flag, when one is returned.</param>
+        public static FlagHandle UnderRay(Ray ray, bool labels, bool throughBots, out Vector3 point)
         {
-            var hits = Physics.RaycastAll(ray, maxDistance, ~0, QueryTriggerInteraction.Ignore);
+            point = default;
+            var hits = Physics.RaycastAll(ray, 500f, ~0, QueryTriggerInteraction.Ignore);
             float bestDist = float.MaxValue;
             FlagHandle best = null;
             for (int i = 0; i < hits.Length; i++)
             {
-                if (hits[i].collider == null || hits[i].distance >= bestDist) continue;
+                var col = hits[i].collider;
+                if (col == null || hits[i].distance >= bestDist) continue;
+                var marker = col.GetComponentInParent<FlagMarker>();
+                if (marker != null && !labels && col.TryGetComponent(out TextMesh _)) continue;
+                if (marker == null && throughBots && col.GetComponentInParent<SpecialistAgent>() != null) continue;
                 bestDist = hits[i].distance;
-                var marker = hits[i].collider.GetComponentInParent<FlagMarker>();
                 best = marker != null ? marker.Handle : null;
+                point = hits[i].point;
             }
             return best;
         }
