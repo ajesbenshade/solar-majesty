@@ -121,7 +121,9 @@ namespace SolarMajesty
                 var data = _loop.VillageData(next.Value);
                 if (data == null || !_loop.TryFindVillagePlot(data, _projSalt++, out Vector2Int cell, out Vector3 world))
                 {
-                    VillageStatus = Loc.S("no open ground near the Commons");
+                    VillageStatus = CivHomeCopy.UsesNeutralHome(Civ)
+                        ? Loc.S("no open ground near the Commons")
+                        : Loc.F("no open ground near the {0}", Loc.S(CivHomeCopy.HomeName(Civ)));
                     _growCooldown = 10f;
                     return;
                 }

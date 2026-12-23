@@ -128,9 +128,10 @@ namespace SolarMajesty
                     break;
                 case SpecialistAction.PursueFlag:
                     c = new Color(1f, 0.55f, 0.15f);
-                    text = _agent.Status != null && _agent.Status.StartsWith("working")
-                        ? Loc.S("WORK")
-                        : Loc.S("PURSUE");
+                    // On the way it names the flag it chose; at the pole the bot is standing on it.
+                    text = _agent.IsWorkingFlag || _agent.ActiveFlag?.Data == null
+                        ? BotIntent.Tag(SpecialistAction.PursueFlag, _agent.IsWorkingFlag)
+                        : Loc.F("TO {0}", SpecialistFlavor.FlagLabel(_agent.ActiveFlag.Data.flagType)).ToUpperInvariant();
                     break;
                 default:
                     c = new Color(0.7f, 0.7f, 0.75f);
@@ -147,8 +148,7 @@ namespace SolarMajesty
 
             // Subtle idle pulse on the orb so state is readable at a glance.
             float pulse = 1f + Mathf.Sin(Time.time * 3f) * 0.08f;
-            if (_agent.CurrentAction == SpecialistAction.PursueFlag &&
-                _agent.Status != null && _agent.Status.StartsWith("working"))
+            if (_agent.IsWorkingFlag)
             {
                 pulse = 1f + Mathf.Sin(Time.time * 10f) * 0.2f;
             }

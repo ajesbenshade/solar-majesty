@@ -36,7 +36,13 @@ namespace SolarMajesty
         public StructureRole Role => role;
         public BuildingCategory Category { get; private set; } = BuildingCategory.Utility;
         public BuildingData SourceData { get; private set; }
-        public string DisplayName { get; private set; } = "Module";
+        /// <summary>
+        /// The name the inspector, alerts and logs show. The Commons is stored as "Colony Commons"
+        /// and reads as the civ's home, resolved when asked so a save that changes the civ is right too.
+        /// </summary>
+        public string DisplayName =>
+            CivHomeCopy.BuildingName(Category, _storedName, ModularBuildingFactory.BoundModifiers);
+        private string _storedName = "Module";
         public SpecialistClass PreferredClass { get; private set; } = SpecialistClass.EngineerBot;
         public bool ClassLocked { get; private set; }
         public bool HasPreferredClass { get; private set; }
@@ -101,7 +107,7 @@ namespace SolarMajesty
             _village = village;
             Category = data != null ? data.category : category;
             SourceData = data;
-            DisplayName = !string.IsNullOrEmpty(displayName)
+            _storedName = !string.IsNullOrEmpty(displayName)
                 ? displayName
                 : (data != null ? data.displayName : DefaultName(Category, role));
             maxHealth = hp;
@@ -298,7 +304,7 @@ namespace SolarMajesty
             PreferredClass = cls;
             HasPreferredClass = true;
             if (IsGuild)
-                DisplayName = GuildNameFor(cls);
+                _storedName = GuildNameFor(cls);
         }
 
         public bool HasOpenSlot()
@@ -512,7 +518,7 @@ namespace SolarMajesty
                 HasPreferredClass = true;
                 ClassLocked = IsWorkshop || IsGuild || IsWatchtower || IsAidStation;
                 if (IsGuild)
-                    DisplayName = GuildNameFor(PreferredClass);
+                    _storedName = GuildNameFor(PreferredClass);
                 return;
             }
 

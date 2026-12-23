@@ -63,11 +63,6 @@
    "tr": "-{0} replacing"
   },
   {
-   "en": "1 Engineer workshop · LMB on open ground",
-   "key": "",
-   "tr": "1 Engineer workshop · LMB on open ground"
-  },
-  {
    "en": "1 den charted",
    "key": "",
    "tr": "1 den charted"
@@ -88,14 +83,19 @@
    "tr": "1/6  COMMONS — Colony Commons is already on the claim. It holds the till."
   },
   {
+   "en": "1/6  HOME — the {0} is already on the claim. It holds the till.",
+   "key": "",
+   "tr": "1/6  HOME — the {0} is already on the claim. It holds the till."
+  },
+  {
    "en": "18 m gun",
    "key": "",
    "tr": "18 m gun"
   },
   {
-   "en": "2/4  Press {ToolFlag}, then {FlagBuild} (Build), and click open ground. Leave the bounty at 400. If the Engineer ignores it, raise the bounty.",
+   "en": "2/4  Press {ToolFlag}, then {FlagBuild} (Build), and click open ground. Leave the bounty at {Bounty}. If the Engineer ignores it, raise the bounty.",
    "key": "",
-   "tr": "2/4  Press {ToolFlag}, then {FlagBuild} (Build), and click open ground. Leave the bounty at 400. If the Engineer ignores it, raise the bounty."
+   "tr": "2/4  Press {ToolFlag}, then {FlagBuild} (Build), and click open ground. Leave the bounty at {Bounty}. If the Engineer ignores it, raise the bounty."
   },
   {
    "en": "2/4  That Build flag has attracted an Engineer. The colony is ready for the next lesson.",
@@ -113,14 +113,14 @@
    "tr": "3/4  Click that Build pole to select it, then press {BountyUp} until the pole says tempted."
   },
   {
-   "en": "3/6  Keep the yard clear of mobs. Place charging stations and solar farms — they pay EU.",
+   "en": "3/6  Keep the yard clear of mobs. Worker bots raise charging stations and solar farms on their own — they pay EU.",
    "key": "",
-   "tr": "3/6  Keep the yard clear of mobs. Place charging stations and solar farms — they pay EU."
+   "tr": "3/6  Keep the yard clear of mobs. Worker bots raise charging stations and solar farms on their own — they pay EU."
   },
   {
-   "en": "4/4  A soil creeper is on the yard. Press {ToolFlag}, {FlagDefend} Defend, and post it on the bug. If the pole says ignored, build a Defense workshop (key {BuildSlot2}).",
+   "en": "4/4  A soil creeper is on the yard. Press {ToolFlag}, {FlagDefend} Defend, and post it on the bug. If no bot takes it, build a Defense workshop (key {BuildSlot2}).",
    "key": "",
-   "tr": "4/4  A soil creeper is on the yard. Press {ToolFlag}, {FlagDefend} Defend, and post it on the bug. If the pole says ignored, build a Defense workshop (key {BuildSlot2})."
+   "tr": "4/4  A soil creeper is on the yard. Press {ToolFlag}, {FlagDefend} Defend, and post it on the bug. If no bot takes it, build a Defense workshop (key {BuildSlot2})."
   },
   {
    "en": "4/6  Workshop — build Scout / Engineer / Defense. A robot fabricates when it finishes.",
@@ -128,14 +128,14 @@
    "tr": "4/6  Workshop — build Scout / Engineer / Defense. A robot fabricates when it finishes."
   },
   {
-   "en": "5/6  G, Build, leave it at 400. Watch the Engineer.",
+   "en": "5/6  Press {ToolFlag}, then {FlagBuild} (Build), and click open ground. Leave the bounty at {Bounty}. Watch the Engineer.",
    "key": "",
-   "tr": "5/6  G, Build, leave it at 400. Watch the Engineer."
+   "tr": "5/6  Press {ToolFlag}, then {FlagBuild} (Build), and click open ground. Leave the bounty at {Bounty}. Watch the Engineer."
   },
   {
-   "en": "6/6  They named a price. Select the flag and press + until the chip reads tempted.",
+   "en": "6/6  They named a price. Click the flag to select it, then press {BountyUp} until the pole says tempted.",
    "key": "",
-   "tr": "6/6  They named a price. Select the flag and press + until the chip reads tempted."
+   "tr": "6/6  They named a price. Click the flag to select it, then press {BountyUp} until the pole says tempted."
   },
   {
    "en": "A",
@@ -468,9 +468,9 @@
    "tr": "Anvil will take a pad weld if you stop being cute with the bounty."
   },
   {
-   "en": "Anvil will weld a crater Commons if the EU is honest.",
+   "en": "Anvil will weld the crater home if the EU is honest.",
    "key": "",
-   "tr": "Anvil will weld a crater Commons if the EU is honest."
+   "tr": "Anvil will weld the crater home if the EU is honest."
   },
   {
    "en": "Anvil. Greedy builder. Ignores cheap flags until pay is right.",
@@ -538,9 +538,9 @@
    "tr": "At workshop"
   },
   {
-   "en": "Austere: 55% starting stockpile (New Game / reload). Commons + charging station + workshop still fit.",
+   "en": "Austere: 55% starting stockpile (New Game / reload). Home + charging station + workshop still fit.",
    "key": "",
-   "tr": "Austere: 55% starting stockpile (New Game / reload). Commons + charging station + workshop still fit."
+   "tr": "Austere: 55% starting stockpile (New Game / reload). Home + charging station + workshop still fit."
   },
   {
    "en": "B",
@@ -893,9 +893,9 @@
    "tr": "COLOUR VISION  ·  {0}"
   },
   {
-   "en": "COMMONS first, then charging stations and workshops anywhere on open ground.",
+   "en": "COMMONS first, then workshops anywhere on open ground.",
    "key": "",
-   "tr": "COMMONS first, then charging stations and workshops anywhere on open ground."
+   "tr": "COMMONS first, then workshops anywhere on open ground."
   },
   {
    "en": "CONTINUE  ·  no save",
@@ -1193,9 +1193,9 @@
    "tr": "Colony Commons is already standing."
   },
   {
-   "en": "Colony Commons is down — build workshops, charging stations and shops anywhere nearby.",
+   "en": "Colony Commons is down — build workshops, towers and shops anywhere nearby.",
    "key": "",
-   "tr": "Colony Commons is down — build workshops, charging stations and shops anywhere nearby."
+   "tr": "Colony Commons is down — build workshops, towers and shops anywhere nearby."
   },
   {
    "en": "Colony Commons is down. Build anywhere on open ground.",
@@ -1263,6 +1263,11 @@
    "tr": "Commission the Colony Lifter Mk III, and place the pad. Research without a pad goes nowhere. This is the last launch of the campaign."
   },
   {
+   "en": "Commons",
+   "key": "",
+   "tr": "Commons"
+  },
+  {
    "en": "Commons is down on the claim. Place a charging station on open ground. Soil creepers chew farms (F5). Hold pop 8, then the Colony Lifter.",
    "key": "",
    "tr": "Commons is down on the claim. Place a charging station on open ground. Soil creepers chew farms (F5). Hold pop 8, then the Colony Lifter."
@@ -1271,11 +1276,6 @@
    "en": "Commons on grey rock.",
    "key": "",
    "tr": "Commons on grey rock."
-  },
-  {
-   "en": "Commons, Chargers, Charter",
-   "key": "",
-   "tr": "Commons, Chargers, Charter"
   },
   {
    "en": "Constellation complete: Barrage, EMP Snare, Aegis Field, Revive Beacon, Repair Swarm.",
@@ -1638,6 +1638,11 @@
    "tr": "Dome Bunker"
   },
   {
+   "en": "Down · no flag taken",
+   "key": "",
+   "tr": "Down · no flag taken"
+  },
+  {
    "en": "Drop manifest",
    "key": "",
    "tr": "Drop manifest"
@@ -1661,6 +1666,11 @@
    "en": "Dust hoppers at the Commons — post Clear Threat.",
    "key": "",
    "tr": "Dust hoppers at the Commons — post Clear Threat."
+  },
+  {
+   "en": "Dust hoppers at the {0} — post Clear Threat.",
+   "key": "",
+   "tr": "Dust hoppers at the {0} — post Clear Threat."
   },
   {
    "en": "Dust ticks on the ore — post Defend Area.",
@@ -1973,9 +1983,9 @@
    "tr": "FIX"
   },
   {
-   "en": "FLAG HERE",
+   "en": "FLAG HERE  ·  {0:N0} EU",
    "key": "",
-   "tr": "FLAG HERE"
+   "tr": "FLAG HERE  ·  {0:N0} EU"
   },
   {
    "en": "FLAG LOG",
@@ -2203,6 +2213,11 @@
    "tr": "Focus → {0}"
   },
   {
+   "en": "Following the squad leader",
+   "key": "",
+   "tr": "Following the squad leader"
+  },
+  {
    "en": "Following the squad.",
    "key": "",
    "tr": "Following the squad."
@@ -2293,6 +2308,11 @@
    "tr": "GO"
   },
   {
+   "en": "GOING",
+   "key": "",
+   "tr": "GOING"
+  },
+  {
    "en": "GUIDED START",
    "key": "",
    "tr": "GUIDED START"
@@ -2343,6 +2363,11 @@
    "tr": "Geologist bonus +{0} EU at the drop-off."
   },
   {
+   "en": "Going to {0} · {1:N0} EU",
+   "key": "",
+   "tr": "Going to {0} · {1:N0} EU"
+  },
+  {
    "en": "Greenhouse",
    "key": "",
    "tr": "Greenhouse"
@@ -2361,6 +2386,11 @@
    "en": "Guard posted. Haul can drop EU here when Commons is far.",
    "key": "",
    "tr": "Guard posted. Haul can drop EU here when Commons is far."
+  },
+  {
+   "en": "Guard posted. Haul can drop EU here when the {0} is far.",
+   "key": "",
+   "tr": "Guard posted. Haul can drop EU here when the {0} is far."
   },
   {
    "en": "Guided start on. Earth first; guilds and the outer worlds open when you clear it. New Game to start clean.",
@@ -2533,6 +2563,11 @@
    "tr": "Hauler Mech"
   },
   {
+   "en": "Hauling EU home",
+   "key": "",
+   "tr": "Hauling EU home"
+  },
+  {
    "en": "Have a robot complete its first bounty.",
    "key": "",
    "tr": "Have a robot complete its first bounty."
@@ -2606,6 +2641,11 @@
    "en": "Home to worker bots. Contract mechs take the bounties.",
    "key": "",
    "tr": "Home to worker bots. Contract mechs take the bounties."
+  },
+  {
+   "en": "Home, Chargers, Charter",
+   "key": "",
+   "tr": "Home, Chargers, Charter"
   },
   {
    "en": "Homesteader",
@@ -2691,6 +2731,11 @@
    "en": "Hunting fauna",
    "key": "",
    "tr": "Hunting fauna"
+  },
+  {
+   "en": "Hunting fauna · no flag taken",
+   "key": "",
+   "tr": "Hunting fauna · no flag taken"
   },
   {
    "en": "Hunting fauna. No bounty needed.",
@@ -3243,9 +3288,9 @@
    "tr": "Luna insertion. Grey rock, thin margins."
   },
   {
-   "en": "Luna insertion. Grey rock, thin margins. Raise a Commons first.",
+   "en": "Luna insertion. Grey rock, thin margins. The {Home} is already down.",
    "key": "",
-   "tr": "Luna insertion. Grey rock, thin margins. Raise a Commons first."
+   "tr": "Luna insertion. Grey rock, thin margins. The {Home} is already down."
   },
   {
    "en": "Luna is grey rock and thin margins.",
@@ -3373,9 +3418,9 @@
    "tr": "Mars descent. Dust wisps on the solar farms — Clear Threat. Dust creepers on farms — Defend Area."
   },
   {
-   "en": "Mars descent. Dust wisps raid the solar farms. Raise the Commons first.",
+   "en": "Mars descent. Dust wisps raid the solar farms. The {Home} is already down.",
    "key": "",
-   "tr": "Mars descent. Dust wisps raid the solar farms. Raise the Commons first."
+   "tr": "Mars descent. Dust wisps raid the solar farms. The {Home} is already down."
   },
   {
    "en": "Mars descent. Red dust and busy dens.",
@@ -3533,6 +3578,11 @@
    "tr": "New rock, same rules. Raise a Commons before anything else."
   },
   {
+   "en": "New rock, same rules. The {0} is already down.",
+   "key": "",
+   "tr": "New rock, same rules. The {0} is already down."
+  },
+  {
    "en": "Next stop: Luna.",
    "key": "",
    "tr": "Next stop: Luna."
@@ -3568,9 +3618,14 @@
    "tr": "No continue slot yet. New Game drops Luna (Mars if you already skipped or cleared the hour). Continue restores that body's campus."
   },
   {
-   "en": "No flags posted · G to bounty.",
+   "en": "No flag taken",
    "key": "",
-   "tr": "No flags posted · G to bounty."
+   "tr": "No flag taken"
+  },
+  {
+   "en": "No flags posted · {0} to post one.",
+   "key": "",
+   "tr": "No flags posted · {0} to post one."
   },
   {
    "en": "No one is down — the Fobot Yard is for wrecks and incapacitated robots.",
@@ -3958,11 +4013,6 @@
    "tr": "PRESS A KEY"
   },
   {
-   "en": "PURSUE",
-   "key": "",
-   "tr": "PURSUE"
-  },
-  {
    "en": "Pad labour. Pair with Colony Lifter research.",
    "key": "",
    "tr": "Pad labour. Pair with Colony Lifter research."
@@ -4018,9 +4068,9 @@
    "tr": "Pathfinder Accord"
   },
   {
-   "en": "Patrolling the Commons.",
+   "en": "Patrolling the home yard.",
    "key": "",
-   "tr": "Patrolling the Commons."
+   "tr": "Patrolling the home yard."
   },
   {
    "en": "Pause menu (closes Settings)",
@@ -4118,9 +4168,9 @@
    "tr": "Place the First Charging Station"
   },
   {
-   "en": "Place the first charging station. Bots charge there and it fills a battery with EU. Couriers carry it to the till.",
+   "en": "Place the {0} on the landing site.",
    "key": "",
-   "tr": "Place the first charging station. Bots charge there and it fills a battery with EU. Couriers carry it to the till."
+   "tr": "Place the {0} on the landing site."
   },
   {
    "en": "Planetary Anvil",
@@ -4318,6 +4368,11 @@
    "tr": "Radiation outside the Commons — robots take damage far from campus."
   },
   {
+   "en": "Radiation outside the {0} — robots take damage far from campus.",
+   "key": "",
+   "tr": "Radiation outside the {0} — robots take damage far from campus."
+  },
+  {
    "en": "Radiation-hardened lander. Not used in the campaign.",
    "key": "",
    "tr": "Radiation-hardened lander. Not used in the campaign."
@@ -4328,29 +4383,9 @@
    "tr": "Raise Colony Commons first."
   },
   {
-   "en": "Raise a Commons on grey rock. Same gate as Earth. The HUD calls it COMMONS.",
-   "key": "",
-   "tr": "Raise a Commons on grey rock. Same gate as Earth. The HUD calls it COMMONS."
-  },
-  {
-   "en": "Raise a Commons, then keep the till ahead of the fees.",
-   "key": "",
-   "tr": "Raise a Commons, then keep the till ahead of the fees."
-  },
-  {
    "en": "Raise the Commons",
    "key": "",
    "tr": "Raise the Commons"
-  },
-  {
-   "en": "Raise the Commons first. Everything else hangs off it. Place it, then post Build on the live order.",
-   "key": "",
-   "tr": "Raise the Commons first. Everything else hangs off it. Place it, then post Build on the live order."
-  },
-  {
-   "en": "Raise the Commons first. The HUD calls it COMMONS.",
-   "key": "",
-   "tr": "Raise the Commons first. The HUD calls it COMMONS."
   },
   {
    "en": "Raise the Crater Commons",
@@ -4363,14 +4398,19 @@
    "tr": "Raise the Mars Commons"
   },
   {
-   "en": "Raise the Mars Commons. The HUD calls it COMMONS. Nothing else works until it stands.",
-   "key": "",
-   "tr": "Raise the Mars Commons. The HUD calls it COMMONS. Nothing else works until it stands."
-  },
-  {
    "en": "Raise the bounty",
    "key": "",
    "tr": "Raise the bounty"
+  },
+  {
+   "en": "Raise the {0} first.",
+   "key": "",
+   "tr": "Raise the {0} first."
+  },
+  {
+   "en": "Raise the {Home} first. Everything else hangs off it. Then post Build on the live order.",
+   "key": "",
+   "tr": "Raise the {Home} first. Everything else hangs off it. Then post Build on the live order."
   },
   {
    "en": "Re-fab needs {0} EU at {1}.",
@@ -4411,6 +4451,11 @@
    "en": "Rebuilder",
    "key": "",
    "tr": "Rebuilder"
+  },
+  {
+   "en": "Recharging · no flag taken",
+   "key": "",
+   "tr": "Recharging · no flag taken"
   },
   {
    "en": "Red Ground",
@@ -4476,6 +4521,11 @@
    "en": "Repairing module",
    "key": "",
    "tr": "Repairing module"
+  },
+  {
+   "en": "Repairing · no flag taken",
+   "key": "",
+   "tr": "Repairing · no flag taken"
   },
   {
    "en": "Replay: {0}. Doctrine nudges hunger/courage/workshop pull only.",
@@ -4551,6 +4601,11 @@
    "en": "Resupply dock fee. Siphon is the caravan.",
    "key": "",
    "tr": "Resupply dock fee. Siphon is the caravan."
+  },
+  {
+   "en": "Retreating · no flag taken",
+   "key": "",
+   "tr": "Retreating · no flag taken"
   },
   {
    "en": "Retry this body, or return to title.",
@@ -5228,9 +5283,9 @@
    "tr": "Stuck? Press {ToolBuild}, then {BuildSlot1}, and click open ground near the Commons to place the Engineer workshop."
   },
   {
-   "en": "Stuck? Press {ToolFlag}, then {FlagBuild} (Build), and click open ground. Leave the bounty at 400 and watch the Engineer.",
+   "en": "Stuck? Press {ToolFlag}, then {FlagBuild} (Build), and click open ground. Leave the bounty at {Bounty} and watch the Engineer.",
    "key": "",
-   "tr": "Stuck? Press {ToolFlag}, then {FlagBuild} (Build), and click open ground. Leave the bounty at 400 and watch the Engineer."
+   "tr": "Stuck? Press {ToolFlag}, then {FlagBuild} (Build), and click open ground. Leave the bounty at {Bounty} and watch the Engineer."
   },
   {
    "en": "Stuck? Press {ToolFlag}, then {FlagDefend} (Defend), and click on the soil creeper by the yard.",
@@ -5293,9 +5348,9 @@
    "tr": "Survey the Red Apron"
   },
   {
-   "en": "Survey the red apron. Chart the packed dust where the Commons will sit.",
+   "en": "Survey the red apron. Chart the packed dust around the {Home}.",
    "key": "",
-   "tr": "Survey the red apron. Chart the packed dust where the Commons will sit."
+   "tr": "Survey the red apron. Chart the packed dust around the {Home}."
   },
   {
    "en": "Surveyor Bot",
@@ -5403,6 +5458,11 @@
    "tr": "TITLE"
   },
   {
+   "en": "TO {0}",
+   "key": "",
+   "tr": "TO {0}"
+  },
+  {
    "en": "TOO CHEAP",
    "key": "",
    "tr": "TOO CHEAP"
@@ -5456,6 +5516,16 @@
    "en": "Temporary work and courage.",
    "key": "",
    "tr": "Temporary work and courage."
+  },
+  {
+   "en": "Tempted by {0} · {1:N0} EU",
+   "key": "",
+   "tr": "Tempted by {0} · {1:N0} EU"
+  },
+  {
+   "en": "Tending the wounded · no flag taken",
+   "key": "",
+   "tr": "Tending the wounded · no flag taken"
   },
   {
    "en": "Terms Accepted",
@@ -5583,19 +5653,14 @@
    "tr": "The Commons sends another Haul in {0} s."
   },
   {
-   "en": "The Commons stands. The charging stations fill their batteries. The hall has a charter.",
-   "key": "",
-   "tr": "The Commons stands. The charging stations fill their batteries. The hall has a charter."
-  },
-  {
    "en": "The Core Wakes",
    "key": "",
    "tr": "The Core Wakes"
   },
   {
-   "en": "The Engineer wants more. Click the Build pole to select it, then press {BountyUp} (or + on the flag panel) a few times.",
+   "en": "The Engineer wants more. Click the Build pole to select it, then press {BountyUp} (or + on the flag panel) until the pole says tempted.",
    "key": "",
-   "tr": "The Engineer wants more. Click the Build pole to select it, then press {BountyUp} (or + on the flag panel) a few times."
+   "tr": "The Engineer wants more. Click the Build pole to select it, then press {BountyUp} (or + on the flag panel) until the pole says tempted."
   },
   {
    "en": "The Luna yard is overrun. Revive the crew or reseed this crater field.",
@@ -5658,14 +5723,14 @@
    "tr": "The local model did not start  ·  logs in LocalLow/SolarMajesty/Solar Majesty/ai"
   },
   {
-   "en": "The meadow is empty. Raise a Commons. Nothing works until it stands.",
+   "en": "The meadow is empty. Raise the {Home}. Nothing works until it stands.",
    "key": "",
-   "tr": "The meadow is empty. Raise a Commons. Nothing works until it stands."
+   "tr": "The meadow is empty. Raise the {Home}. Nothing works until it stands."
   },
   {
-   "en": "The orange disc is the claim. Raise a Commons on it first.",
+   "en": "The orange disc is the claim. The {Home} already stands on it.",
    "key": "",
-   "tr": "The orange disc is the claim. Raise a Commons on it first."
+   "tr": "The orange disc is the claim. The {Home} already stands on it."
   },
   {
    "en": "The ore is on the books. Couriers will haul the EU.",
@@ -5718,6 +5783,11 @@
    "tr": "The workshop is going up. Its Engineer walks out on its own when it is done. You never order units."
   },
   {
+   "en": "The world is held. Press {TogglePause} to resume.",
+   "key": "",
+   "tr": "The world is held. Press {TogglePause} to resume."
+  },
+  {
    "en": "The wounded come first.",
    "key": "",
    "tr": "The wounded come first."
@@ -5731,6 +5801,36 @@
    "en": "The {0} fell and the till with it. Retry this body, or New Game.",
    "key": "",
    "tr": "The {0} fell and the till with it. Retry this body, or New Game."
+  },
+  {
+   "en": "The {0} sends another Haul in {1} s.",
+   "key": "",
+   "tr": "The {0} sends another Haul in {1} s."
+  },
+  {
+   "en": "The {Home} is already down on the grey rock. Everything else goes up around it.",
+   "key": "",
+   "tr": "The {Home} is already down on the grey rock. Everything else goes up around it."
+  },
+  {
+   "en": "The {Home} is already down. Nothing else works until the yard grows around it.",
+   "key": "",
+   "tr": "The {Home} is already down. Nothing else works until the yard grows around it."
+  },
+  {
+   "en": "The {Home} is down. Everything else goes up around it.",
+   "key": "",
+   "tr": "The {Home} is down. Everything else goes up around it."
+  },
+  {
+   "en": "The {Home} is down. Keep the till ahead of the fees.",
+   "key": "",
+   "tr": "The {Home} is down. Keep the till ahead of the fees."
+  },
+  {
+   "en": "The {Home} stands. The charging stations fill their batteries. The hall has a charter.",
+   "key": "",
+   "tr": "The {Home} stands. The charging stations fill their batteries. The hall has a charter."
   },
   {
    "en": "Thermal Lance",
@@ -5888,14 +5988,14 @@
    "tr": "Turn ore into structural metals at scale."
   },
   {
-   "en": "Tutorial reset — Commons, then charging station, workshop, flag, bounty.",
+   "en": "Tutorial reset — home, collectors, charging stations, workshop, flag, bounty.",
    "key": "",
-   "tr": "Tutorial reset — Commons, then charging station, workshop, flag, bounty."
+   "tr": "Tutorial reset — home, collectors, charging stations, workshop, flag, bounty."
   },
   {
-   "en": "Tutorial reset — workshop, Build at 400, raise the price, then Defend.",
+   "en": "Tutorial reset — workshop, Build at {0}, raise the price, then Defend.",
    "key": "",
-   "tr": "Tutorial reset — workshop, Build at 400, raise the price, then Defend."
+   "tr": "Tutorial reset — workshop, Build at {0}, raise the price, then Defend."
   },
   {
    "en": "UI SCALE",
@@ -5961,6 +6061,11 @@
    "en": "Waiting for the local model  ·  Tools/local_ai/start_narrator.sh --no-game",
    "key": "",
    "tr": "Waiting for the local model  ·  Tools/local_ai/start_narrator.sh --no-game"
+  },
+  {
+   "en": "Walking its tax home",
+   "key": "",
+   "tr": "Walking its tax home"
   },
   {
    "en": "Walking levy home",
@@ -6113,6 +6218,11 @@
    "tr": "Worker bots print EU. Haul walks it home."
   },
   {
+   "en": "Worker bots raise the first charging station while the yard is safe. Bots charge there and it fills a battery with EU. Couriers carry it to the till.",
+   "key": "",
+   "tr": "Worker bots raise the first charging station while the yard is safe. Bots charge there and it fills a battery with EU. Couriers carry it to the till."
+  },
+  {
    "en": "Worker bots secured this claim. Dens are quiet, the till holds its EU, and the craft is on the pad.",
    "key": "",
    "tr": "Worker bots secured this claim. Dens are quiet, the till holds its EU, and the craft is on the pad."
@@ -6121,6 +6231,11 @@
    "en": "Working a flag",
    "key": "",
    "tr": "Working a flag"
+  },
+  {
+   "en": "Working {0} · {1:N0} EU",
+   "key": "",
+   "tr": "Working {0} · {1:N0} EU"
   },
   {
    "en": "Workshop · fabricating…",
@@ -6138,14 +6253,14 @@
    "tr": "Workshops"
   },
   {
-   "en": "World held.",
-   "key": "",
-   "tr": "World held."
-  },
-  {
    "en": "World held. {TogglePause} resumes at 1×.",
    "key": "",
    "tr": "World held. {TogglePause} resumes at 1×."
+  },
+  {
+   "en": "World held. {TogglePause} resumes.",
+   "key": "",
+   "tr": "World held. {TogglePause} resumes."
   },
   {
    "en": "Wrecks are drawing junk bots to the yard.",
@@ -6508,6 +6623,11 @@
    "tr": "no open ground near the Commons"
   },
   {
+   "en": "no open ground near the {0}",
+   "key": "",
+   "tr": "no open ground near the {0}"
+  },
+  {
    "en": "no record yet",
    "key": "",
    "tr": "no record yet"
@@ -6583,6 +6703,11 @@
    "tr": "raise Colony Commons first"
   },
   {
+   "en": "raise the {0} first",
+   "key": "",
+   "tr": "raise the {0} first"
+  },
+  {
    "en": "ready on pad",
    "key": "",
    "tr": "ready on pad"
@@ -6646,6 +6771,16 @@
    "en": "surveyors",
    "key": "",
    "tr": "surveyors"
+  },
+  {
+   "en": "taken by {0}",
+   "key": "",
+   "tr": "taken by {0}"
+  },
+  {
+   "en": "taken by {0} · {1} more tempted",
+   "key": "",
+   "tr": "taken by {0} · {1} more tempted"
   },
   {
    "en": "tech",
@@ -6753,6 +6888,11 @@
    "tr": "{0:N0} EU — bots carry it to Commons."
   },
   {
+   "en": "{0:N0} EU — bots carry it to the {1}.",
+   "key": "",
+   "tr": "{0:N0} EU — bots carry it to the {1}."
+  },
+  {
    "en": "{0:N0}/day",
    "key": "",
    "tr": "{0:N0}/day"
@@ -6821,6 +6961,11 @@
    "en": "{0} EU pulled from the tills",
    "key": "",
    "tr": "{0} EU pulled from the tills"
+  },
+  {
+   "en": "{0} Engineer workshop · LMB on open ground",
+   "key": "",
+   "tr": "{0} Engineer workshop · LMB on open ground"
   },
   {
    "en": "{0} FPS",
@@ -6918,6 +7063,11 @@
    "tr": "{0} fabricated at {1}."
   },
   {
+   "en": "{0} first, then workshops anywhere on open ground.",
+   "key": "",
+   "tr": "{0} first, then workshops anywhere on open ground."
+  },
+  {
    "en": "{0} glances up from the work. Ask about the job, the colony, or what it would take.",
    "key": "",
    "tr": "{0} glances up from the work. Ask about the job, the colony, or what it would take."
@@ -6963,14 +7113,19 @@
    "tr": "{0} is already running."
   },
   {
+   "en": "{0} is already standing.",
+   "key": "",
+   "tr": "{0} is already standing."
+  },
+  {
    "en": "{0} is already {1}. Move that first, or pick another key.",
    "key": "",
    "tr": "{0} is already {1}. Move that first, or pick another key."
   },
   {
-   "en": "{0} is down — build workshops, charging stations and shops anywhere nearby.",
+   "en": "{0} is down — build workshops, towers and shops anywhere nearby.",
    "key": "",
-   "tr": "{0} is down — build workshops, charging stations and shops anywhere nearby."
+   "tr": "{0} is down — build workshops, towers and shops anywhere nearby."
   },
   {
    "en": "{0} is down. Build anywhere on open ground.",
@@ -7138,9 +7293,9 @@
    "tr": "{0} tempted · {1}"
   },
   {
-   "en": "{0} tempted: {1}",
+   "en": "{0} tempted, busy on another flag · {1}",
    "key": "",
-   "tr": "{0} tempted: {1}"
+   "tr": "{0} tempted, busy on another flag · {1}"
   },
   {
    "en": "{0} took {1}.",
@@ -7258,11 +7413,6 @@
    "tr": "{0}: Charting the apron. No fights."
   },
   {
-   "en": "{0}: Cheap Explore. Forty EU and I'm gone.",
-   "key": "",
-   "tr": "{0}: Cheap Explore. Forty EU and I'm gone."
-  },
-  {
    "en": "{0}: Claim the cyan disc. Freight after.",
    "key": "",
    "tr": "{0}: Claim the cyan disc. Freight after."
@@ -7321,6 +7471,11 @@
    "en": "{0}: {1}",
    "key": "",
    "tr": "{0}: {1}"
+  },
+  {
+   "en": "{0}: {1} for {2:N0} EU. I'm gone.",
+   "key": "",
+   "tr": "{0}: {1} for {2:N0} EU. I'm gone."
   },
   {
    "en": "{0}: {1} — {2} EU.",

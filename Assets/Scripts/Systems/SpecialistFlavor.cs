@@ -26,7 +26,8 @@ namespace SolarMajesty
             return IdleLine(cls, reason);
         }
 
-        public static string ClaimLine(string displayName, SpecialistClass cls, FlagType type)
+        /// <summary>What a bot says as it takes a flag. <paramref name="bounty"/> is the EU held on that flag.</summary>
+        public static string ClaimLine(string displayName, SpecialistClass cls, FlagType type, int bounty)
         {
             string who = string.IsNullOrEmpty(displayName) ? ClassCallsign(cls) : displayName;
             switch (cls)
@@ -52,7 +53,7 @@ namespace SolarMajesty
                         ? Loc.F("{0}: Site mapped. Science into the tree.", who)
                         : Loc.F("{0}: Charting the apron. No fights.", who);
                 case SpecialistClass.ScoutDrone:
-                    return Loc.F("{0}: Cheap Explore. Forty EU and I'm gone.", who);
+                    return Loc.F("{0}: {1} for {2:N0} EU. I'm gone.", who, FlagLabel(type), bounty);
                 case SpecialistClass.CourierBot:
                     return type == FlagType.EstablishOutpost
                         ? Loc.F("{0}: Claim the cyan disc. Freight after.", who)
@@ -161,7 +162,7 @@ namespace SolarMajesty
                 if (reason.IndexOf("workshop", System.StringComparison.Ordinal) >= 0)
                     return Loc.S("At the workshop. Flags nearby pull harder.");
                 if (reason.IndexOf("patrol", System.StringComparison.Ordinal) >= 0)
-                    return Loc.S("Patrolling the Commons.");
+                    return Loc.S("Patrolling the home yard.");
                 if (reason.IndexOf("tinker", System.StringComparison.Ordinal) >= 0)
                     return Loc.S("Tinkering in town. Raise EU for Build.");
                 if (reason.IndexOf("triage", System.StringComparison.Ordinal) >= 0)

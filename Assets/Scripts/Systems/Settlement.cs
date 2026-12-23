@@ -110,12 +110,15 @@ namespace SolarMajesty
             Treasury >= TreasuryGoal &&
             NetMetalsPerMin >= IncomeGoalPerMin;
 
+        /// <summary>The owner's civ; only names the home in <see cref="SustainHint"/>. Null = neutral.</summary>
+        public CivModifiers Civ { get; set; }
+
         public string SustainHint
         {
             get
             {
                 if (!HasCommons)
-                    return Loc.S("raise Colony Commons first");
+                    return CivHomeCopy.RaiseFirstHint(Civ);
                 if (Treasury < TreasuryGoal)
                     return Loc.F("fill the till to {0:N0} EU (now {1:N0})", TreasuryGoal, Treasury);
                 if (NetMetalsPerMin < IncomeGoalPerMin)

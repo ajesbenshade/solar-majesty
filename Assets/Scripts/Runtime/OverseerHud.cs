@@ -1475,7 +1475,7 @@ namespace SolarMajesty
             string hint = !DemoSettings.FirstHourDemo && bp.Selected != null && !string.IsNullOrEmpty(bp.Selected.description)
                 ? FitChipText(_micro, new[] { Loc.S(bp.Selected.description) }, c.width)
                 : DemoSettings.FirstHourDemo
-                    ? Loc.S("1 Engineer workshop · LMB on open ground")
+                    ? Loc.F("{0} Engineer workshop · LMB on open ground", KeyHint(GameAction.BuildSlot1))
                     : Loc.S("Pick a building · LMB on open ground");
             GUI.Label(new Rect(c.x, c.y, c.width, L(13f)), hint, _micro);
             float y = c.y + L(17f);
@@ -1828,7 +1828,7 @@ namespace SolarMajesty
             float lineH = L(17f);
             if (flagN <= 0)
             {
-                FitLabel(new Rect(c.x, y, c.width, lineH), Loc.S("No flags posted · G to bounty."), _objHint);
+                FitLabel(new Rect(c.x, y, c.width, lineH), Loc.F("No flags posted · {0} to post one.", KeyHint(GameAction.ToolFlag)), _objHint);
                 y += lineH;
             }
             else
@@ -1837,9 +1837,8 @@ namespace SolarMajesty
                 {
                     var f = flags[flags.Count - flagN + i];
                     if (f?.Data == null) continue;
-                    string claim = f.ClaimCount > 0
-                        ? Loc.S("claimed")
-                        : (string.IsNullOrEmpty(f.InterestLabel) ? Loc.S("open") : f.InterestLabel);
+                    string claim = !string.IsNullOrEmpty(f.InterestLabel) ? f.InterestLabel
+                        : f.ClaimCount > 0 ? Loc.S("claimed") : Loc.S("open");
                     Color col = f.Data != null ? f.Data.bannerColor : Gold;
                     HudSkin.Dot(new Vector2(c.x + 4f, y + lineH * 0.5f), 8f, col);
                     string orders = f.Orders != null && f.Orders.HasRules ? $"  ·  {f.Orders.Summary()}" : "";
@@ -1986,7 +1985,7 @@ namespace SolarMajesty
             {
                 slot = CardNote(c, row,
                     st.LevyPurse > 0
-                        ? Loc.F("{0:N0} EU — bots carry it to Commons.", st.LevyPurse)
+                        ? CivHomeCopy.BatteryRoute(_loop.Civ, st.LevyPurse)
                         : Loc.S("Home to worker bots. Contract mechs take the bounties."));
             }
             else if (st.IsFobotYard)
@@ -2062,7 +2061,7 @@ namespace SolarMajesty
                 int guards = st.WorkerCount;
                 FitLabel(new Rect(c.x, row, c.width, L(13f)),
                     guards > 0
-                        ? Loc.S("Guard posted. Haul can drop EU here when Commons is far.")
+                        ? CivHomeCopy.GuardPosted(_loop.Civ)
                         : Loc.S("Empty post. Aegis / Rim Watch will clock in."), _micro);
                 row += L(16f);
                 if (st.LaserArmed)
@@ -2126,8 +2125,11 @@ namespace SolarMajesty
             row += slot + 4f;
 
             float flagH = L(24f);
-            var flagHere = new Rect(c.x, row, W(116f), flagH);
-            if (Btn(flagHere, Loc.S("FLAG HERE"), _chipOff, HudTips.FlagHere()))
+            var flagHere = new Rect(c.x, row, W(150f), flagH);
+            var attract = _loop.AttractFlagFor(st);
+            int attractCost = _loop.AttractFlagCost(st);
+            if (Btn(flagHere, Loc.F("FLAG HERE  ·  {0:N0} EU", attractCost), _chipOff,
+                    HudTips.FlagHere(attract != null ? attract.displayName : "flag", attractCost)))
                 _loop.PostAttractFlagOnSelected();
             FitLabel(new Rect(flagHere.xMax + 8f, row, c.xMax - flagHere.xMax - 8f, flagH),
                 Loc.S("Progress via research & campaign gates"), _micro);
@@ -2222,7 +2224,7 @@ namespace SolarMajesty
                 float tagW = W(46f);
                 FitLabel(new Rect(c.x, row, c.width - tagW - 4f, L(16f)), Loc.F("{0}  L{1}", a.Record.Name, a.Level), _value);
                 {
-                    string tagLabel = a.IsIncapacitated ? Loc.S("DOWN") : RosterStatus(a);
+                    string tagLabel = RosterStatus(a);
                     Color tagFill = a.IsIncapacitated ? Alarm
                         : a.CurrentAction == SpecialistAction.PursueFlag ? Accent
                         : a.CurrentAction == SpecialistAction.Rest ? new Color(0.55f, 0.78f, 1f)
@@ -2243,9 +2245,17 @@ namespace SolarMajesty
 
                 var prevAct = _action.normal.textColor;
                 _action.normal.textColor = ActionTint(a.CurrentAction);
-                FitLabel(new Rect(c.x, row, c.width, L(14f)), FormatAction(a), _action);
+                FitLabel(new Rect(c.x, row, c.width, L(14f)), DecisionLine(a), _action);
                 _action.normal.textColor = prevAct;
                 row += L(16f);
+                string tempted = TemptedLine(a);
+                if (tempted != null)
+                {
+                    FitLabel(new Rect(c.x, row, c.width, L(13f)), tempted, _micro);
+                    row += L(14f);
+                }
+                FitLabel(new Rect(c.x, row, c.width, L(13f)), FormatAction(a), _micro);
+                row += L(14f);
                 if (!string.IsNullOrEmpty(a.Data?.description))
                 {
                     FitLabel(new Rect(c.x, row, c.width, L(13f)), a.Data.description, _micro);
@@ -2270,7 +2280,7 @@ namespace SolarMajesty
                         ? Loc.F("gene {0:F0}s", a.GeneSecondsLeft)
                         : Loc.S("shop at rest beacon");
                 FitLabel(new Rect(c.x, row, c.width, L(13f)),
-                    $"{Truncate(a.LastReason, 14)} · {a.SuitLabel} · {gene}", _micro);
+                    $"{a.SuitLabel} · {gene}", _micro);
                 row += L(18f);
                 var talk = new Rect(c.x, row, c.width, L(22f));
                 if (Chip(talk, n == 1 ? Loc.F("TALK  ·  {0}", KeyHint(GameAction.Confirm)) : Loc.S("TALK"), false, HudTips.Talk()))
@@ -2562,6 +2572,24 @@ namespace SolarMajesty
             GUI.color = prev;
         }
 
+        /// <summary>What the bot decided: the flag it chose and the EU on it, or what it is doing instead.</summary>
+        private static string DecisionLine(SpecialistAgent a)
+        {
+            if (a.IsIncapacitated) return Loc.S("Down · no flag taken");
+            var flag = a.ActiveFlag;
+            return BotIntent.Decision(a.CurrentAction, FlagName(flag), FlagBountySync.Amount(flag), a.IsWorkingFlag, a.LastReason);
+        }
+
+        /// <summary>A flag the bot would accept but has not chosen, or null.</summary>
+        private static string TemptedLine(SpecialistAgent a) => a.IsIncapacitated
+            ? null
+            : BotIntent.Tempted(FlagName(a.TemptedFlag), FlagBountySync.Amount(a.TemptedFlag));
+
+        private static string FlagName(FlagHandle flag) =>
+            flag?.Data == null ? null
+            : !string.IsNullOrEmpty(flag.Data.displayName) ? Loc.S(flag.Data.displayName)
+            : SpecialistFlavor.FlagLabel(flag.Data.flagType);
+
         private static string FormatAction(SpecialistAgent a)
         {
             if (!string.IsNullOrEmpty(a.FlavorLine))
@@ -2683,7 +2711,9 @@ namespace SolarMajesty
                     Loc.F("{0} L{1}", ColonyStructure.ClassLabel(cls), a.Level), _micro);
                 FitLabel(new Rect(row.x + 14f + classW, row.y, statusW, rowH), status, _body);
                 float flavorX = 14f + classW + statusW + 2f;
-                FitLabel(new Rect(row.x + flavorX, row.y, row.width - flavorX, rowH), a.FlavorLine, _micro);
+                // A bot on a flag, or eyeing one, says which; the rest keep their own words.
+                string rowText = a.ActiveFlag != null ? DecisionLine(a) : TemptedLine(a) ?? a.FlavorLine;
+                FitLabel(new Rect(row.x + flavorX, row.y, row.width - flavorX, rowH), rowText, _micro);
                 y += rowH + 2f;
                 drawn++;
             }
@@ -2713,19 +2743,8 @@ namespace SolarMajesty
             return extra > 0 ? line + $"  +{extra}" : line;
         }
 
-        private static string RosterStatus(SpecialistAgent a)
-        {
-            if (a.IsIncapacitated) return Loc.S("DOWN");
-            switch (a.CurrentAction)
-            {
-                case SpecialistAction.PursueFlag: return Loc.S("WORK");
-                case SpecialistAction.Rest: return Loc.S("REST");
-                case SpecialistAction.Hunt: return Loc.S("HUNT");
-                case SpecialistAction.Flee: return Loc.S("FLEE");
-                case SpecialistAction.Repair: return Loc.S("FIX");
-                default: return Loc.S("IDLE");
-            }
-        }
+        private static string RosterStatus(SpecialistAgent a) =>
+            a.IsIncapacitated ? Loc.S("DOWN") : BotIntent.Tag(a.CurrentAction, a.IsWorkingFlag);
 
         /// <summary>Caption under the minimap dial: the world, as the dock reads it ("EARTH · COLONY").</summary>
         internal static string MinimapCaption(string world) =>
@@ -2953,21 +2972,13 @@ namespace SolarMajesty
             {
                 for (int i = 0; i < bodyText.Length; i++)
                 {
-                    FitLabel(new Rect(c.x, y, c.width, L(26f)), bodyText[i], _body);
+                    FitLabel(new Rect(c.x, y, c.width, L(26f)), CivHomeCopy.FillHome(bodyText[i], _loop.Civ), _body);
                     y += L(28f);
                 }
             }
 
             if (GUI.Button(new Rect(c.x, c.yMax - L(30f), W(180f), L(30f)), Loc.F("CONTINUE  ·  {0}", KeyHint(GameAction.TogglePause)), _chipOn))
                 _loop.DismissCutscene();
-
-            if (Event.current.type == EventType.KeyDown &&
-                (InputBindings.Matches(GameAction.TogglePause, Event.current.keyCode) ||
-                 InputBindings.Matches(GameAction.Confirm, Event.current.keyCode)))
-            {
-                _loop.DismissCutscene();
-                Event.current.Use();
-            }
         }
 
         private bool TryDrawCampaignVictory()
@@ -3158,9 +3169,10 @@ namespace SolarMajesty
                 !(_loop.Mission != null && _loop.Mission.IsLost))
                 _failLatched = false;
 
-            if (_loop.TryPeekCutscene(out _) &&
-                (InputBindings.DownEvenWhileTyping(GameAction.TogglePause) ||
-                 InputBindings.DownEvenWhileTyping(GameAction.Confirm)))
+            // Enter closes the card. The hold key does too, through GameLoop.PressHoldKey, so that one
+            // press cannot also freeze the world or close a second card that nobody has read.
+            if (cutsceneUp && !CameraDirector.BlocksInput &&
+                InputBindings.DownEvenWhileTyping(GameAction.Confirm))
             {
                 _loop.DismissCutscene();
             }
@@ -3187,12 +3199,6 @@ namespace SolarMajesty
                 _lastFocusToast = _loop.FocusedCampus;
                 Toast(Loc.F("Focus → {0}", ColonyLayout.CampusLabel(_lastFocusToast)), 2.2f);
             }
-        }
-
-        private static string Truncate(string s, int max)
-        {
-            if (string.IsNullOrEmpty(s)) return "—";
-            return s.Length <= max ? s : s.Substring(0, max - 1) + "…";
         }
 
         private readonly List<(CelestialBodyId body, Vector2 screen, float radius)> _titleAnchors =
@@ -4224,21 +4230,9 @@ namespace SolarMajesty
             if (DemoSettings.FirstHourDemo)
                 line = FirstHourTutorial.Beat(_loop.TutorialStep, _loop.FirstHourBuildAlreadyTempting);
             else
-            {
-                string[] beats =
-                {
-                    Loc.S("1/6  COMMONS — Colony Commons is already on the claim. It holds the till."),
-                    Loc.S("2/6  Courier bots haul each building's EU to the till."),
-                    Loc.S("3/6  Keep the yard clear of mobs. Place charging stations and solar farms — they pay EU."),
-                    Loc.S("4/6  Workshop — build Scout / Engineer / Defense. A robot fabricates when it finishes."),
-                    Loc.S("5/6  G, Build, leave it at 400. Watch the Engineer."),
-                    Loc.S("6/6  They named a price. Select the flag and press + until the chip reads tempted.")
-                };
-                int step = Mathf.Clamp(_loop.TutorialStep, 0, beats.Length - 1);
-                if (_loop.TutorialWantsPriceLesson)
-                    step = 5;
-                line = beats[step];
-            }
+                line = FirstHourTutorial.CampaignBeat(_loop.TutorialStep, _loop.Civ);
+            if (SimSpeed.IsPaused)
+                line += "\n" + FirstHourHints.WorldHeld;
             // Top centre, like Majesty 2's advisor line — build/flag catalogs own the space above
             // the console, and the objectives panel owns the top-right corner.
             float barH = DemoSettings.FirstHourDemo ? 60f : 52f;
@@ -4278,14 +4272,13 @@ namespace SolarMajesty
             BuildingCategory[] want =
             {
                 BuildingCategory.Commons,
-                BuildingCategory.Habitat,
                 BuildingCategory.EngineerWorkshop
             };
 
             var rect = new Rect(M, M, W(TopW), L(118f));
             var c = Panel(rect, Loc.S("Drop manifest"), true, HudTips.DropManifest());
             float y = c.y;
-            FitLabel(new Rect(c.x, y, c.width, L(13f)), Loc.S("COMMONS first, then charging stations and workshops anywhere on open ground."), _micro);
+            FitLabel(new Rect(c.x, y, c.width, L(13f)), CivHomeCopy.ManifestHint(_loop.Civ), _micro);
             y += L(16f);
             for (int w = 0; w < want.Length; w++)
             {
@@ -4300,7 +4293,7 @@ namespace SolarMajesty
                 }
                 if (found == null) continue;
                 FitLabel(new Rect(c.x, y, c.width, L(14f)),
-                    $"{Loc.S(found.displayName)}  ·  {FormatBuildCost(CostOf(found))}", _micro);
+                    $"{Loc.S(CivHomeCopy.BuildingName(found.category, found.displayName, _loop.Civ))}  ·  {FormatBuildCost(CostOf(found))}", _micro);
                 y += L(15f);
             }
         }

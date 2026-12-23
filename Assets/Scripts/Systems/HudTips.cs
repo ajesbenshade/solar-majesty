@@ -30,7 +30,7 @@ namespace SolarMajesty
                         "Where worker bots recharge. Each station pays EU into its till. Bots raise new ones while the yard is safe; the small line counts solar farms.");
                 case "HAUL":
                     return new HudTip("HAUL",
-                        "Collectors who walk building tills home to the Commons. The small line is EU in their bags. Red while one is being replaced.");
+                        "Collectors who walk building tills home. The small line is EU in their bags. Red while one is being replaced.");
                 case "HALTED":
                     return new HudTip("HALTED",
                         $"Fauna are near the build site, so the worker bots stopped. Post a Clear Threat bounty ({Key(GameAction.ToolFlag)}) and they carry on.");
@@ -41,7 +41,7 @@ namespace SolarMajesty
         }
 
         public static HudTip Till() => new HudTip("THE TILL",
-            "EU in the Commons. Bounties, buildings and orbital powers are paid from it. Below: income per minute and EU held in posted bounties.");
+            "EU the colony holds at home. Bounties, buildings and orbital powers are paid from it. Below: income per minute and EU held in posted bounties.");
 
         public static HudTip Tills() => new HudTip("TILLS",
             "EU on its way home: sitting in building tills, carried by collectors, and the tax the buildings pay each day.");
@@ -200,8 +200,8 @@ namespace SolarMajesty
 
         // ---- inspect cards ----------------------------------------------------------------------
 
-        public static HudTip FlagHere() => new HudTip("FLAG HERE",
-            "Post a bounty on this building so bots come to work or defend it.");
+        public static HudTip FlagHere(string flagName, int cost) => new HudTip("FLAG HERE",
+            $"Post a {flagName} bounty on this building. {cost:N0} EU is held from the till until a bot finishes the job.");
 
         public static HudTip ClassChip(string cls) => new HudTip(cls,
             "Which bot class this building serves. Flags near it pull that class.");
